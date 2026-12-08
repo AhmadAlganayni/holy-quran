@@ -141,12 +141,12 @@
       .pillbtn[disabled] { opacity: 0.45; cursor: default; }
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
-      .mushaf-line { font-size: var(--quran-size, 1.55rem); line-height: 2.2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      .mushaf-line { --mushaf-size: clamp(1.65rem, 7.5vw, 2rem); font-size: var(--mushaf-size); line-height: 2.2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
-      .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--quran-size, 1.55rem) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
+      .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--mushaf-size) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
       .mushaf-line.surah-head::before { content: "۞"; margin-inline-end: 0.6rem; }
       .mushaf-line.surah-head::after { content: "۞"; margin-inline-start: 0.6rem; }
-      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--gold); font-size: calc(var(--quran-size, 1.55rem) * 1.5); line-height: 2; }
+      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--gold); font-size: calc(var(--mushaf-size) * 1.5); line-height: 2; }
       .mushaf-line.empty-line { min-height: 1em; }
       .mushaf-line .qword.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 0.25rem; }
       .mushaf-line .qword.playing, .mushaf-line .ayah-end.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
@@ -2152,6 +2152,13 @@
         }
       });
 
+      function navHistory(url) {
+        // Keep at most one view entry above home: navigating view -> view
+        // replaces the current entry, so the phone back button goes straight
+        // from any surah/page to the index instead of stepping back view by view.
+        if (/^#(surah|page)-\d+$/.test(location.hash)) history.replaceState(null, "", url);
+        else history.pushState(null, "", url);
+      }
       function showIndex(push) {
         stopAudio();
         current = null;
@@ -2163,7 +2170,7 @@
         surahView.classList.add("hidden");
         indexView.classList.remove("hidden");
         document.title = T().docTitle;
-        if (push) history.pushState(null, "", location.pathname + location.search);
+        if (push && location.hash) history.replaceState(null, "", location.pathname + location.search);
         setTimeout(function () { window.scrollTo(0, homeScrollY); }, 100);
       }
       function openSurah(n, push) {
@@ -2180,7 +2187,7 @@
         var meta = metaOf(n);
         topTitle.textContent = surahName(meta);
         document.title = surahName(meta) + " · " + T().docTitle;
-        if (push) history.pushState(null, "", "#surah-" + n);
+        if (push) navHistory("#surah-" + n);
         if (cache[n]) { current = cache[n]; renderSurah(); if (lang === "en" && !cache[n].transLoaded) loadTrans(n); return; }
         var saved = loadSavedSurah(n);
         if (saved) { cache[n] = saved; current = saved; renderSurah(); if (lang === "en" && !saved.transLoaded) loadTrans(n); return; }
@@ -2759,7 +2766,7 @@
         window.scrollTo(0, 0);
         topTitle.textContent = T().pageTitle(n);
         document.title = T().pageTitle(n) + " · " + T().docTitle;
-        if (push) history.pushState(null, "", "#page-" + n);
+        if (push) navHistory("#page-" + n);
         if (pageCache[n]) { currentPage = pageCache[n]; renderPage(); if (lang === "en" && !pageCache[n].transLoaded) loadPageTrans(n); return; }
         var saved = loadSavedPage(n);
         if (saved) { pageCache[n] = saved; currentPage = saved; renderPage(); if (lang === "en" && !saved.transLoaded) loadPageTrans(n); return; }
