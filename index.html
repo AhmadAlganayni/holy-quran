@@ -121,8 +121,7 @@
       .searchbox svg { flex-shrink: 0; color: var(--dim); }
       .searchbox input { width: 100%; background: transparent; border: 0; outline: none; padding: 0.5rem 0; font-size: 1rem; color: var(--text); font-family: inherit; }
       .searchbox input::placeholder { color: var(--dim); }
-      .searchmode { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
-      .searchmode .chip { flex: 1; }
+      .ayah-sec-h { margin: 1rem 0 0; font-size: 0.95rem; font-weight: 700; color: var(--text); }
       .ayah-results { list-style: none; margin: 0.9rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
       .ayah-result { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 0.8rem 1rem; text-align: start; width: 100%; font-family: inherit; color: var(--text); cursor: pointer; }
       .ayah-result .ayah-text { font-size: 1.25rem; line-height: 2; }
@@ -389,15 +388,12 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </label>
-        <div class="searchmode" role="group" id="searchModeRow">
-          <button type="button" class="chip on" data-searchmode="surah" id="modeSurahBtn"></button>
-          <button type="button" class="chip" data-searchmode="ayah" id="modeAyahBtn"></button>
-        </div>
         <div class="chips" role="group" id="filterChips"></div>
       </div>
 
       <ul class="surah-list" id="surahList"></ul>
       <div id="ayahSearchBox" class="hidden">
+        <p class="ayah-sec-h hidden" id="ayahSecH"></p>
         <ul class="ayah-results" id="ayahResults"></ul>
         <p class="ayah-note" id="ayahNote"></p>
       </div>
@@ -448,12 +444,8 @@
           heroRef: "سورة صٓ · الآية ٢٩",
           heroSub: "نصّ الآيات بالرسم العثماني كامل التشكيل، وتفسيرها من «التفسير الميسّر»، وترجمة إنجليزية معتمدة (صحيح إنترناشونال)، مع سبب نزول كل سورة حيث ثبت، وخريطة حفظ تقسّمها إلى مقاطع موضوعية.",
           settings: "تخصيص المظهر",
-          searchPh: "ابحث عن سورة… باسمها أو رقمها أو موضوعها",
-          searchAria: "ابحث عن سورة باسمها أو رقمها أو موضوعها",
-          searchModeSurah: "سور",
-          searchModeAyah: "آيات",
-          ayahSearchPh: "ابحث في نص الآيات… كلمة أو عبارة",
-          ayahSearchAria: "ابحث في نص الآيات",
+          searchPh: "ابحث في السور والآيات… باسم أو رقم أو كلمة",
+          searchAria: "ابحث في السور والآيات",
           ayahHint: "اكتب كلمة أو عبارة للبحث في نص جميع الآيات.",
           ayahShort: "اكتب حرفين على الأقل للبحث.",
           ayahSearching: "جارٍ البحث…",
@@ -462,6 +454,7 @@
           ayahShowing: "عرض",
           ayahOf: "من",
           ayahResultsWord: "نتيجة",
+          ayahSecTitle: "آيات مطابقة",
           all: "كل السور", makki: "المكية", madani: "المدنية",
           marksTitle: "علامات السور في المصحف",
           marksSub: "ثلاث علامات تتابع بها كل سورة في رحلتك مع المصحف: ما أتممتَ حفظه، وما تحفظه الآن، وما قرأته.",
@@ -556,12 +549,8 @@
           heroRef: "Surah Sad, verse 29",
           heroSub: "The verses in Uthmani script with full tashkeel, their explanation from Tafsir al-Muyassar, the Sahih International English translation, the reason for each surah's revelation where reliably established, and a memorization map dividing it into thematic sections.",
           settings: "Customize appearance",
-          searchPh: "Search for a surah… by name, number, or theme",
-          searchAria: "Search for a surah by name, number, or theme",
-          searchModeSurah: "Surahs",
-          searchModeAyah: "Ayahs",
-          ayahSearchPh: "Search verse text… a word or phrase",
-          ayahSearchAria: "Search verse text",
+          searchPh: "Search surahs and ayahs… by name, number, or word",
+          searchAria: "Search surahs and ayahs",
           ayahHint: "Type a word or phrase to search the text of all verses.",
           ayahShort: "Type at least two characters to search.",
           ayahSearching: "Searching…",
@@ -570,6 +559,7 @@
           ayahShowing: "Showing",
           ayahOf: "of",
           ayahResultsWord: "results",
+          ayahSecTitle: "Matching ayahs",
           all: "All surahs", makki: "Makkan", madani: "Madinan",
           marksTitle: "Surah markers in the Mushaf",
           marksSub: "Three markers to follow every surah on your journey through the Mushaf: what you have finished memorizing, what you are memorizing now, and what you have read.",
@@ -1649,7 +1639,6 @@
       var clearBtn = document.getElementById("clearSearch");
 
       /* ---------- البحث في نص الآيات ---------- */
-      var searchMode = "surah";   // 'surah' | 'ayah'
       var ayahSearchSeq = 0;
       var ayahSearchTimer = null;
       var AYAH_MAX = 50;
@@ -1673,20 +1662,35 @@
         el.textContent = msg || "";
         el.classList.toggle("hidden", !msg);
       }
-      function applySearchPlaceholder() {
-        var t = T();
-        searchInput.placeholder = searchMode === "ayah" ? t.ayahSearchPh : t.searchPh;
-        searchInput.setAttribute("aria-label", searchMode === "ayah" ? t.ayahSearchAria : t.searchAria);
+      function onSearchQueryChange() {
+        renderIndex();
+        clearTimeout(ayahSearchTimer);
+        var q = searchInput.value.trim();
+        var box = document.getElementById("ayahSearchBox");
+        if (q.length >= 2 && /[A-Za-z؀-ۿ]/.test(q)) {
+          box.classList.remove("hidden");
+          renderAyahNote(T().ayahSearching);
+          ayahSearchTimer = setTimeout(runAyahSearch, 500);
+        } else {
+          box.classList.add("hidden");
+          document.getElementById("ayahResults").innerHTML = "";
+          renderAyahNote("");
+          document.getElementById("ayahSecH").classList.add("hidden");
+        }
       }
-      function setSearchMode(m) {
-        searchMode = m;
-        document.getElementById("modeSurahBtn").classList.toggle("on", m === "surah");
-        document.getElementById("modeAyahBtn").classList.toggle("on", m === "ayah");
-        document.getElementById("filterChips").classList.toggle("hidden", m === "ayah");
-        surahListEl.classList.toggle("hidden", m === "ayah");
-        document.getElementById("ayahSearchBox").classList.toggle("hidden", m === "surah");
-        applySearchPlaceholder();
-        if (m === "ayah") runAyahSearch(); else renderIndex();
+      function jumpToAyah(s, a) {
+        var tries = 0;
+        var iv = setInterval(function () {
+          var el = document.getElementById("ayah-" + a);
+          if (el && (lang === "ar" || !current || current.transLoaded || tries > 30)) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            clearInterval(iv);
+            setTimeout(function () {
+              var el2 = document.getElementById("ayah-" + a);
+              if (el2 && current && current.meta.n === s) el2.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 500);
+          } else if (++tries > 60) clearInterval(iv);
+        }, 100);
       }
       function runAyahSearch() {
         var q = searchInput.value.trim();
@@ -1696,7 +1700,11 @@
         var seq = ++ayahSearchSeq;
         var edition = lang === "ar" ? "quran-uthmani" : "en.sahih";
         fetch("https://api.alquran.cloud/v1/search/" + encodeURIComponent(q) + "/all/" + edition)
-          .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+          .then(function (r) {
+            if (r.status === 404) return { data: { count: 0, matches: [] } };
+            if (!r.ok) throw new Error("http " + r.status);
+            return r.json();
+          })
           .then(function (j) {
             if (seq !== ayahSearchSeq) return;
             if (!j || !j.data || !Array.isArray(j.data.matches)) throw new Error("bad payload");
@@ -1705,6 +1713,7 @@
           .catch(function () {
             if (seq !== ayahSearchSeq) return;
             box.innerHTML = "";
+            document.getElementById("ayahSecH").classList.add("hidden");
             renderAyahNote(T().ayahError);
           });
       }
@@ -1712,6 +1721,7 @@
         var t = T();
         var box = document.getElementById("ayahResults");
         var shown = matches.slice(0, AYAH_MAX);
+        document.getElementById("ayahSecH").classList.toggle("hidden", !shown.length);
         if (!shown.length) { box.innerHTML = ""; renderAyahNote(t.ayahNoResults); return; }
         var h = "";
         shown.forEach(function (m) {
@@ -1724,19 +1734,12 @@
         box.innerHTML = h;
         renderAyahNote(total > shown.length ? t.ayahShowing + " " + num(shown.length) + " " + t.ayahOf + " " + num(total) + " " + t.ayahResultsWord : "");
       }
-      document.getElementById("modeSurahBtn").addEventListener("click", function () { setSearchMode("surah"); });
-      document.getElementById("modeAyahBtn").addEventListener("click", function () { setSearchMode("ayah"); searchInput.focus(); });
       document.getElementById("ayahResults").addEventListener("click", function (e) {
         var b = e.target.closest(".ayah-result");
         if (!b) return;
         var s = Number(b.getAttribute("data-surah")), a = Number(b.getAttribute("data-ayah"));
         openSurah(s, true);
-        var tries = 0;
-        var iv = setInterval(function () {
-          var el = document.getElementById("ayah-" + a);
-          if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); clearInterval(iv); }
-          else if (++tries > 50) clearInterval(iv);
-        }, 100);
+        jumpToAyah(s, a);
       });
 
       function renderChips() {
@@ -1804,16 +1807,12 @@
 
       searchInput.addEventListener("input", function () {
         clearBtn.classList.toggle("hidden", !searchInput.value);
-        if (searchMode === "ayah") {
-          clearTimeout(ayahSearchTimer);
-          ayahSearchTimer = setTimeout(runAyahSearch, 500);
-        } else renderIndex();
+        onSearchQueryChange();
       });
       clearBtn.addEventListener("click", function () {
         searchInput.value = "";
         clearBtn.classList.add("hidden");
-        if (searchMode === "ayah") { document.getElementById("ayahResults").innerHTML = ""; renderAyahNote(T().ayahHint); }
-        else renderIndex();
+        onSearchQueryChange();
         searchInput.focus();
       });
       surahListEl.addEventListener("click", function (e) {
@@ -2277,9 +2276,9 @@
         document.getElementById("heroTagline").textContent = t.heroTagline;
         document.getElementById("heroSub").innerHTML = '<span class="hero-ref">' + esc(t.heroRef) + "</span>" + esc(t.heroSub);
         document.getElementById("settingsBtn").innerHTML = ICO.gear + esc(t.settings);
-        document.getElementById("modeSurahBtn").textContent = t.searchModeSurah;
-        document.getElementById("modeAyahBtn").textContent = t.searchModeAyah;
-        applySearchPlaceholder();
+        searchInput.placeholder = t.searchPh;
+        searchInput.setAttribute("aria-label", t.searchAria);
+        document.getElementById("ayahSecH").textContent = t.ayahSecTitle;
         document.getElementById("backLbl").textContent = t.back;
         document.getElementById("footSources").textContent = t.footSources;
         document.getElementById("footAsbab").textContent = t.footAsbab;
@@ -2295,7 +2294,7 @@
         applyStaticStrings();
         renderMarks(); renderResume(); renderPlan(); renderBackup(); renderChips(); renderIndex(); renderSettings();
         if (current) { topTitle.textContent = surahName(current.meta); renderSurah(); if (lang === "en" && !current.transLoaded) loadTrans(current.meta.n); }
-        if (searchMode === "ayah" && searchInput.value.trim()) runAyahSearch();
+        if (searchInput.value.trim()) onSearchQueryChange();
       }
       document.getElementById("langAr").addEventListener("click", function () { setLang("ar"); });
       document.getElementById("langEn").addEventListener("click", function () { setLang("en"); });
@@ -2317,12 +2316,7 @@
         if (!resumePoint) return;
         var s = resumePoint.s, a = resumePoint.a;
         openSurah(s, true);
-        var tries = 0;
-        var iv = setInterval(function () {
-          var el = document.getElementById("ayah-" + a);
-          if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); clearInterval(iv); }
-          else if (++tries > 50) clearInterval(iv);
-        }, 100);
+        jumpToAyah(s, a);
       });
       document.getElementById("resumeClearBtn").addEventListener("click", function () {
         resumePoint = null; saveResume(); renderResume(); refreshResumeButtons();
