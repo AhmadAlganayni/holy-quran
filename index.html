@@ -621,7 +621,7 @@
           layoutNormal: "الوضع العادي",
           pageLayoutLbl: "طريقة عرض الصفحة",
           ayahWord: "الآية",
-          settingsNote: "وضع الخلفية يُحفظ على هاتفك، أما باقي اختيارات المظهر والتظليل فتسري على جلستك الحالية في هذه الصفحة."
+          settingsNote: "وضع الخلفية وحجم الخط يُحفظان على هاتفك، أما باقي اختيارات المظهر والتظليل فتسري على جلستك الحالية في هذه الصفحة."
         },
         en: {
           heroTagline: "Read • Ponder • Memorize",
@@ -748,7 +748,7 @@
           layoutNormal: "Normal layout",
           pageLayoutLbl: "Page display mode",
           ayahWord: "Ayah",
-          settingsNote: "Your background choice is saved on your phone; other appearance and highlight choices apply to your current session on this page."
+          settingsNote: "Your background choice and font size are saved on your phone; other appearance and highlight choices apply to your current session on this page."
         }
       };
 
@@ -835,6 +835,10 @@
       try {
         var savedBg = localStorage.getItem("holyquran-bg");
         if (["auto", "paper", "parchment", "night"].indexOf(savedBg) >= 0) settings.bg = savedBg;
+      } catch (e) {}
+      try {
+        var savedFs = parseFloat(localStorage.getItem("holyquran-fontsize"));
+        if (savedFs >= 0.6 && savedFs <= 1.8) settings.quranScale = savedFs;
       } catch (e) {}
       var ACCENTS = [
         { v: "#14532d", soft: "#e3edda", name: { ar: "أخضر", en: "Green" } },
@@ -1400,6 +1404,7 @@
         return 1.55 * settings.quranScale * (settings.uiFont === "large" ? 1.125 : 1);
       }
       function applyFontScale() {
+        try { localStorage.setItem("holyquran-fontsize", settings.quranScale); } catch (e) {}
         document.documentElement.style.setProperty("--quran-size", quranFontRem().toFixed(2) + "rem");
         document.querySelectorAll('[id="sizeOut"]').forEach(function (out) {
           out.textContent = Math.round(settings.quranScale * 100) + (lang === "ar" ? "٪" : "%");
