@@ -240,6 +240,12 @@
       .ayah-text { font-size: var(--quran-size, 1.55rem); line-height: 2.2; color: var(--quran-color); border-radius: 0.4rem; }
       button { touch-action: manipulation; }
       .ayah-text.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+      @keyframes jumpFlash {
+        0% { background: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 90%, transparent); }
+        70% { background: color-mix(in srgb, var(--gold) 32%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent); }
+        100% { background: transparent; box-shadow: none; }
+      }
+      .ayah-text.jump-flash { animation: jumpFlash 2s ease-out forwards; }
       .ayah-text.hl-yellow { background: var(--hl-yellow); }
       .ayah-text.hl-green { background: var(--hl-green); }
       .ayah-text.hl-pink { background: var(--hl-pink); }
@@ -1678,12 +1684,24 @@
           document.getElementById("ayahSecH").classList.add("hidden");
         }
       }
+      var lastFlashEl = null;
+      function flashAyah(el) {
+        if (!el) return;
+        var target = (el.querySelector && el.querySelector(".ayah-text")) || el;
+        if (lastFlashEl && lastFlashEl !== target) lastFlashEl.classList.remove("jump-flash");
+        target.classList.remove("jump-flash");
+        void target.offsetWidth;
+        target.classList.add("jump-flash");
+        lastFlashEl = target;
+        setTimeout(function () { target.classList.remove("jump-flash"); }, 2100);
+      }
       function jumpToAyah(s, a) {
         var tries = 0;
         var iv = setInterval(function () {
           var el = document.getElementById("ayah-" + a);
           if (el && (lang === "ar" || !current || current.transLoaded || tries > 30)) {
             el.scrollIntoView({ behavior: "smooth", block: "center" });
+            flashAyah(el);
             clearInterval(iv);
             setTimeout(function () {
               var el2 = document.getElementById("ayah-" + a);
@@ -2106,7 +2124,7 @@
             if (b.hasAttribute("data-play")) { playAyah(Number(b.getAttribute("data-play"))); return; }
             if (b.hasAttribute("data-tafsir")) { showTafsir(Number(b.getAttribute("data-tafsir"))); return; }
             if (b.hasAttribute("data-asbab")) { showAyahSabab(Number(b.getAttribute("data-asbab"))); return; }
-            if (b.hasAttribute("data-goto")) { var el = document.getElementById("ayah-" + b.getAttribute("data-goto")); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+            if (b.hasAttribute("data-goto")) { var el = document.getElementById("ayah-" + b.getAttribute("data-goto")); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); flashAyah(el); } return; }
             if (b.hasAttribute("data-resume")) { if (!current) return; setResume(current.meta.n, Number(b.getAttribute("data-resume"))); return; }
             if (b.hasAttribute("data-mark")) {
               if (!current) return;
