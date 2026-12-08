@@ -447,7 +447,7 @@
           <h2 id="pagesHomeTitle"></h2>
           <p class="marks-sub" id="pagesHomeSub"></p>
           <div class="plan-form">
-            <input type="number" id="homePageInput" min="1" max="604" inputmode="numeric">
+            <input type="text" id="homePageInput" inputmode="numeric" enterkeyhint="go">
             <button type="button" class="segbtn" id="homePageGoBtn"></button>
           </div>
           <p class="page-err hidden" id="homePageErr"></p>
@@ -1978,6 +1978,13 @@
       var homeScrollY = 0; // scroll position in the home list, restored when going back
       function juzLabel(k) { return lang === "ar" ? "الجزء " + JUZ_AR[k - 1] : "Juz' " + k; }
       function validPageNumber(v) { return typeof v === "number" && !isNaN(v) && Math.floor(v) === v && v >= 1 && v <= 604; }
+      function parsePageNumber(str) {
+        if (str == null) return NaN;
+        var s = String(str).replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+                           .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+                           .replace(/[^0-9]/g, "");
+        return s === "" ? NaN : Number(s);
+      }
       function renderPagesHome() {
         var t = T();
         var html = "";
@@ -2007,8 +2014,8 @@
       function goHomePage() {
         var inp = document.getElementById("homePageInput");
         var err = document.getElementById("homePageErr");
-        var v = inp ? Number(inp.value) : NaN;
-        if (!validPageNumber(v)) { if (err) { err.textContent = T().invalidPage; err.classList.remove("hidden"); } return; }
+        var v = inp ? parsePageNumber(inp.value) : NaN;
+        if (!validPageNumber(v)) { if (err) { err.textContent = T().invalidPage; err.classList.remove("hidden"); } if (inp) { setTimeout(function () { inp.focus(); inp.select(); }, 0); } return; }
         if (err) err.classList.add("hidden");
         openPage(v, true);
       }
@@ -2721,7 +2728,7 @@
           '<button type="button" class="pillbtn" data-page-nav="prev"' + (n <= 1 ? " disabled" : "") + ">" + esc(t.prevPage) + "</button>" +
           '<span class="page-nav-num">' + esc(t.pageWord) + " " + num(n) + " / " + num(604) + "</span>" +
           '<button type="button" class="pillbtn" data-page-nav="next"' + (n >= 604 ? " disabled" : "") + ">" + esc(t.nextPage) + "</button>" +
-          '<span class="page-jump"><input type="number" min="1" max="604" inputmode="numeric" id="pageJump-' + pos + '" placeholder="' + esc(t.pageJumpPh) + '" aria-label="' + esc(t.gotoPage) + '" /><button type="button" class="pillbtn" data-page-jump="' + pos + '">' + esc(t.goBtn) + "</button></span>" +
+          '<span class="page-jump"><input type="text" inputmode="numeric" enterkeyhint="go" id="pageJump-' + pos + '" placeholder="' + esc(t.pageJumpPh) + '" aria-label="' + esc(t.gotoPage) + '" /><button type="button" class="pillbtn" data-page-jump="' + pos + '">' + esc(t.goBtn) + "</button></span>" +
           '<p class="page-err hidden" id="pageErr-' + pos + '"></p>' +
           "</nav>";
       }
@@ -2738,8 +2745,8 @@
             var pos = b.getAttribute("data-page-jump");
             var inp = document.getElementById("pageJump-" + pos);
             var err = document.getElementById("pageErr-" + pos);
-            var v = inp ? Number(inp.value) : NaN;
-            if (!validPageNumber(v)) { if (err) { err.textContent = T().invalidPage; err.classList.remove("hidden"); } return; }
+            var v = inp ? parsePageNumber(inp.value) : NaN;
+            if (!validPageNumber(v)) { if (err) { err.textContent = T().invalidPage; err.classList.remove("hidden"); } if (inp) { setTimeout(function () { inp.focus(); inp.select(); }, 0); } return; }
             if (err) err.classList.add("hidden");
             openPage(v, true);
           });
