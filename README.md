@@ -1,21 +1,21 @@
 # الْقُرْآنُ الْكَرِيمُ | The Holy Quran
 
+تطبيق ثنائي اللغة لدراسة القرآن الكريم وحفظه — بالعربية والإنجليزية.
 A bilingual Quran study and memorization app — Arabic and English — by Ahmad Muhammad Fouad Alganayni.
 
-تطبيق ثنائي اللغة لدراسة القرآن الكريم وحفظه — بالعربية والإنجليزية.
 
-## About / عن المشروع
+## عن المشروع / About
 
 - All 114 surahs, with Uthmani text in full tashkeel, Tafsir al-Muyassar, and Afasy recitation.
 - Explanation of each surah and its reason for revelation where reliably established.
 - Memorization maps and three status markers: تم الحفظ / Memorized, احفظ الآن / Memorize Now, اقرأ / Read.
 - Language toggle Arabic / English, and customizable appearance: colors, font size and color, and text highlighting.
 
-## Live site / الموقع
+## الموقع / Live site
 
 https://ahmadalganayni.github.io/holy-quran/
 
-## Note / ملحوظة
+## ملحوظة / Note
 
 هذا المصحف أُعِدَّ لوجه الله تعالى، ونرجو الدعاء.
 This Mushaf was made for the sake of Allah. Please remember us in your dua.
