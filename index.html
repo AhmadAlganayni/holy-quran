@@ -141,7 +141,8 @@
       .pillbtn[disabled] { opacity: 0.45; cursor: default; }
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
-      .mushaf-line { --mushaf-size: clamp(1.65rem, 7.5vw, 2rem); font-size: var(--mushaf-size); line-height: 2.2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      .mushaf-line { --mushaf-size: clamp(1.65rem, 7.5vw, 2rem); font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2.2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--mushaf-size) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
       .mushaf-line.surah-head::before { content: "۞"; margin-inline-end: 0.6rem; }
@@ -2573,7 +2574,7 @@
       }
       function linesPageHtml(d, t, linesPayload) {
         var lines = buildPageLines(linesPayload);
-        var html = '<section class="card" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page">';
+        var html = '<section class="card mushaf-sheet" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page">';
         lines.forEach(function (ln) {
           if (ln.kind === "surah-head") {
             var meta = metaOf(ln.surah);
@@ -2805,11 +2806,13 @@
         d.ayahs.forEach(function (a) { if (surahsOnPage.indexOf(a.surah) === -1) surahsOnPage.push(a.surah); });
         var names = surahsOnPage.map(function (s) { return surahName(metaOf(s)); }).join(" · ");
         var html = "";
-        html += '<header class="card pattern-star shead">' +
-          '<p class="kicker">' + esc(t.pageWord) + " " + num(n) + " · " + esc(t.juzWord) + " " + num(d.juz) + "</p>" +
-          '<h1 class="font-quran" dir="rtl">' + esc(t.pageTitle(n)) + "</h1>" +
-          '<p class="theme">' + esc(names) + "</p>" +
-          "</header>";
+        if (pageLayout !== "mushaf") {
+          html += '<header class="card pattern-star shead">' +
+            '<p class="kicker">' + esc(t.pageWord) + " " + num(n) + " · " + esc(t.juzWord) + " " + num(d.juz) + "</p>" +
+            '<h1 class="font-quran" dir="rtl">' + esc(t.pageTitle(n)) + "</h1>" +
+            '<p class="theme">' + esc(names) + "</p>" +
+            "</header>";
+        }
         html += '<div class="mode-switch-row"><div class="lang-switch" role="group" aria-label="' + esc(t.pageLayoutLbl) + '">' +
           '<button type="button" data-layout="mushaf" class="' + (pageLayout === "mushaf" ? "on" : "") + '">' + esc(t.layoutMushaf) + "</button>" +
           '<button type="button" data-layout="normal" class="' + (pageLayout === "normal" ? "on" : "") + '">' + esc(t.layoutNormal) + "</button>" +
