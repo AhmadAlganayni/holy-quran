@@ -143,8 +143,10 @@
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       .mushaf-line { font-size: var(--quran-size, 1.55rem); line-height: 2.2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
-      .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-size: 1.5rem; }
-      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--accent-ink); font-size: 1.9rem; }
+      .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--quran-size, 1.55rem) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
+      .mushaf-line.surah-head::before { content: "۞"; margin-inline-end: 0.6rem; }
+      .mushaf-line.surah-head::after { content: "۞"; margin-inline-start: 0.6rem; }
+      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--gold); font-size: calc(var(--quran-size, 1.55rem) * 1.5); line-height: 2; }
       .mushaf-line.empty-line { min-height: 1em; }
       .mushaf-line .qword.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 0.25rem; }
       .mushaf-line .qword.playing, .mushaf-line .ayah-end.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
@@ -153,7 +155,7 @@
       .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); }
       .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); }
       .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
-      .mushaf-line .ayah-end { display: inline-flex; width: 1.9rem; height: 1.9rem; margin: 0 0.25rem; transform: translateY(0.25rem); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.85rem; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; }
+      .mushaf-line .ayah-end { display: inline-flex; width: 1.9rem; height: 1.9rem; margin: 0 0.25rem; transform: translateY(0.25rem); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.85rem; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1.5px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
       #lineTools { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
       #lineTools button.marked { color: var(--gold); }
@@ -1582,7 +1584,7 @@
         card.classList.remove("hidden");
         var meta = metaOf(resumePoint.s);
         document.getElementById("resumeTitle").textContent = t.resumeTitle;
-        document.getElementById("resumeSub").textContent = (lang === "ar" ? "سورة " : "Surah ") + surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(resumePoint.a);
+        document.getElementById("resumeSub").textContent = surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(resumePoint.a);
         document.getElementById("resumeGoBtn").textContent = t.resumeGo;
         document.getElementById("resumeClearBtn").textContent = t.resumeClear;
       }
@@ -1869,7 +1871,7 @@
         var h = "";
         shown.forEach(function (m) {
           var meta = metaOf(m.surah.number);
-          var ref = (lang === "ar" ? "سورة " : "Surah ") + surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(m.numberInSurah);
+          var ref = surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(m.numberInSurah);
           h += '<li><button type="button" class="ayah-result" data-surah="' + m.surah.number + '" data-ayah="' + m.numberInSurah + '">' +
             '<span class="ayah-text' + (lang === "ar" ? " font-quran" : "") + '">' + highlightMatch(m.text, q) + '</span>' +
             '<span class="ayah-ref">' + esc(ref) + '</span></button></li>';
@@ -1967,6 +1969,7 @@
       var JUZ_STARTS = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
       var JUZ_AR = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر", "العشرون", "الحادي والعشرون", "الثاني والعشرون", "الثالث والعشرون", "الرابع والعشرون", "الخامس والعشرون", "السادس والعشرون", "السابع والعشرون", "الثامن والعشرون", "التاسع والعشرون", "الثلاثون"];
       var homeMode = "surahs"; // 'surahs' | 'pages'
+      var homeScrollY = 0; // scroll position in the home list, restored when going back
       function juzLabel(k) { return lang === "ar" ? "الجزء " + JUZ_AR[k - 1] : "Juz' " + k; }
       function validPageNumber(v) { return typeof v === "number" && !isNaN(v) && Math.floor(v) === v && v >= 1 && v <= 604; }
       function renderPagesHome() {
@@ -1994,7 +1997,6 @@
         document.getElementById("pagesHome").classList.toggle("hidden", !isPages);
         if (isPages) { document.getElementById("ayahSearchBox").classList.add("hidden"); renderPagesHome(); }
         else onSearchQueryChange();
-        window.scrollTo(0, 0);
       }
       function goHomePage() {
         var inp = document.getElementById("homePageInput");
@@ -2157,7 +2159,7 @@
         indexView.classList.remove("hidden");
         document.title = T().docTitle;
         if (push) history.pushState(null, "", location.pathname + location.search);
-        window.scrollTo(0, 0);
+        setTimeout(function () { window.scrollTo(0, homeScrollY); }, 100);
       }
       function openSurah(n, push) {
         stopAudio();
@@ -2166,6 +2168,7 @@
         requestedPage = null;
         hideHlBar();
         clearLineSel();
+        homeScrollY = window.scrollY;
         indexView.classList.add("hidden");
         surahView.classList.remove("hidden");
         window.scrollTo(0, 0);
@@ -2745,6 +2748,7 @@
         current = null; requestedN = null;
         hideHlBar();
         clearLineSel();
+        homeScrollY = window.scrollY;
         indexView.classList.add("hidden");
         surahView.classList.remove("hidden");
         window.scrollTo(0, 0);
