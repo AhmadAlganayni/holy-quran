@@ -155,7 +155,7 @@
       .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); }
       .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); }
       .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
-      .mushaf-line .ayah-end { display: inline-flex; width: 1.9rem; height: 1.9rem; margin: 0 0.25rem; transform: translateY(0.25rem); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.85rem; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1.5px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+      .mushaf-line .ayah-end { display: inline-flex; width: 1.35rem; height: 1.35rem; margin: 0 0.2rem; transform: translateY(0.15rem); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.68rem; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1px solid var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
       #lineTools { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
       #lineTools button.marked { color: var(--gold); }
@@ -571,7 +571,7 @@
           errBody: "لا تُعرض الآيات إلا كما وردت من المصدر الموثّق، دون أي تغيير. تحقق من الاتصال ثم أعد المحاولة.",
           retry: "إعادة المحاولة",
           back: "الفهرس",
-          openSurah: function (name) { return "فتح سورة " + name; },
+          openSurah: function (name) { return "فتح " + name; },
           noMatch: "لا توجد سورة مطابقة لبحثك",
           footSources: "مصدر نصّ الآيات والتفسير: واجهة AlQuran Cloud — نصّ «القرآن الكريم بالرسم العثماني» و«التفسير الميسّر» الصادر عن مجمع الملك فهد لطباعة المصحف الشريف، والترجمة الإنجليزية «صحيح إنترناشونال». التلاوة بصوت الشيخ مشاري راشد العفاسي.",
           footAsbab: "أسباب النزول لا تُذكر إلا برواية موثّقة من كتب أسباب النزول والتفسير، وحيث لا يثبت سبب خاص صُرّح بذلك في بطاقة السورة.",
@@ -698,7 +698,7 @@
           errBody: "Verses are shown only exactly as received from the verified source, without any alteration. Check your connection and try again.",
           retry: "Try again",
           back: "Index",
-          openSurah: function (name) { return "Open Surah " + name; },
+          openSurah: function (name) { return "Open " + name; },
           noMatch: "No surah matches your search",
           footSources: "Source of the verse text and tafsir: the AlQuran Cloud API — the Uthmani-script Quran text, Tafsir al-Muyassar published by the King Fahd Glorious Quran Printing Complex, and the Sahih International English translation. Recitation by Sheikh Mishary Rashid Alafasy.",
           footAsbab: "Reasons for revelation are given only from documented reports in the books of asbab al-nuzul and tafsir; where no specific occasion is established, the surah's card states that plainly.",
@@ -1311,7 +1311,7 @@
             saveSurah(n, current);
             var y = window.scrollY;
             renderSurah();
-            setTimeout(function () { window.scrollTo(0, y); }, 600);
+            window.scrollTo(0, y);
           })
           .catch(function () {});
       }
@@ -2496,7 +2496,7 @@
         var saved = loadSavedPageLines(n);
         if (saved) {
           pageLinesCache[n] = saved;
-          if (currentPage && currentPage.number === n) { var y0 = window.scrollY; renderPage(); setTimeout(function () { window.scrollTo(0, y0); }, 600); }
+          if (currentPage && currentPage.number === n) { var y0 = window.scrollY; renderPage(); window.scrollTo(0, y0); }
           return;
         }
         pageLinesLoading[n] = true;
@@ -2511,7 +2511,7 @@
             if (currentPage && currentPage.number === n) {
               var y = window.scrollY;
               renderPage();
-              setTimeout(function () { window.scrollTo(0, y); }, 600);
+              window.scrollTo(0, y);
             }
           })
           .catch(function () {
@@ -2688,7 +2688,7 @@
                 savePage(n, currentPage);
                 var y = window.scrollY;
                 renderPage();
-                setTimeout(function () { window.scrollTo(0, y); }, 600);
+                window.scrollTo(0, y);
               }
             })
             .catch(function () {
@@ -2696,7 +2696,7 @@
               if (done === surahs.length && anyOk && currentPage && currentPage.number === n) {
                 var y2 = window.scrollY;
                 renderPage();
-                setTimeout(function () { window.scrollTo(0, y2); }, 600);
+                window.scrollTo(0, y2);
               }
             });
         });
@@ -2856,11 +2856,11 @@
         bindSurahEvents();
         bindPageNav();
         clearLineSel();
-        if (pageLayout === "mushaf") loadPageLines(n);
         var vb0 = document.getElementById("versesBox");
+        if (pageLayout === "mushaf") loadPageLines(n);
         var ci = 0;
         (function appendChunk() {
-          if (!currentPage || currentPage.number !== n || !vb0 || !document.body.contains(vb0)) return;
+          if (!currentPage || currentPage.number !== n || !vb0 || !document.body.contains(vb0) || vb0.classList.contains("mushaf-page")) return;
           var end = Math.min(ayahHtmls.length, ci + 40);
           var part = "";
           for (var k = ci; k < end; k++) part += ayahHtmls[k];
