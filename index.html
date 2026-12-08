@@ -521,7 +521,7 @@
           noAyahSabab: "لم يثبت لهذه الآية بعينها سبب نزول خاص برواية موثّقة؛ نزلت ضمن سياق سورتها، وسبب نزول السورة — حيث ثبت — مذكور في بطاقتها أعلى الصفحة.",
           sababSrc: "من كتب أسباب النزول والتفسير الموثّقة (كالواحدي والسيوطي)، ولا يُذكر السبب إلا حيث ثبتت روايته.",
           close: "إغلاق",
-          settingsNote: "تسري اختيارات المظهر والتظليل على جلستك الحالية في هذه الصفحة."
+          settingsNote: "وضع الخلفية يُحفظ على هاتفك، أما باقي اختيارات المظهر والتظليل فتسري على جلستك الحالية في هذه الصفحة."
         },
         en: {
           heroTagline: "Read • Ponder • Memorize",
@@ -617,7 +617,7 @@
           noAyahSabab: "No specific occasion of revelation is reliably documented for this particular verse; it was revealed within the context of its surah, whose own occasion — where established — is given in its card at the top of the page.",
           sababSrc: "From the documented books of asbab al-nuzul and tafsir (such as al-Wahidi and as-Suyuti); an occasion is stated only where its report is established.",
           close: "Close",
-          settingsNote: "Your appearance and highlight choices apply to your current session on this page."
+          settingsNote: "Your background choice is saved on your phone; other appearance and highlight choices apply to your current session on this page."
         }
       };
 
@@ -701,6 +701,10 @@
         quranColor: "",
         uiFont: "normal"
       };
+      try {
+        var savedBg = localStorage.getItem("holyquran-bg");
+        if (["auto", "paper", "parchment", "night"].indexOf(savedBg) >= 0) settings.bg = savedBg;
+      } catch (e) {}
       var ACCENTS = [
         { v: "#14532d", soft: "#e3edda", name: { ar: "أخضر", en: "Green" } },
         { v: "#0f5e5c", soft: "#d9edec", name: { ar: "زمردي مائي", en: "Teal" } },
@@ -1250,6 +1254,7 @@
         root.style.setProperty("--accent-soft", settings.accentSoft);
         if (settings.bg === "auto") root.removeAttribute("data-bg");
         else root.setAttribute("data-bg", settings.bg);
+        try { localStorage.setItem("holyquran-bg", settings.bg); } catch (e) {}
         root.setAttribute("data-uifont", settings.uiFont);
         root.style.setProperty("--quran-color", effectiveQuranColor());
         applyFontScale();
