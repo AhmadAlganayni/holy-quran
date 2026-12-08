@@ -105,6 +105,8 @@
       .hero-panel .tagline { margin: 0.85rem 0 0; font-size: clamp(1.05rem, 5vw, 1.3rem); line-height: 2; color: #dec491; }
       .hero .verse { font-size: 1.45rem; line-height: 2.1; color: var(--accent-ink); margin: 0; }
       .hero .sub { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--dim); line-height: 1.9; }
+      .hero .hero-ref { display: block; font-family: "Amiri Quran", Georgia, serif; font-size: 1.05rem; font-weight: 600; color: var(--gold); line-height: 1.9; margin-bottom: 0.3rem; }
+      .reciter-select { width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.55rem 0.75rem; font-size: 1rem; font-family: inherit; min-height: 2.75rem; }
       .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
       .lang-switch { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.25rem; gap: 0.25rem; }
       .lang-switch button { border: 0; background: none; border-radius: 999px; padding: 0.35rem 1rem; font-weight: 600; font-size: 0.95rem; color: var(--dim); min-height: 2.25rem; }
@@ -135,6 +137,7 @@
       .mark-item.is-memorized { background: var(--accent-soft); }
       .mark-item.is-memorized .mark-ico { background: var(--accent); color: var(--on-accent); }
       .mark-item.is-memorized .mark-count { color: var(--accent-ink); }
+      .mark-item.is-memorized .mark-name { color: var(--accent-ink); }
       .mark-item.is-memorize { background: var(--gold-soft); }
       .mark-item.is-memorize .mark-ico { background: var(--gold); color: #fff; }
       .mark-item.is-memorize .mark-count { color: var(--gold); }
@@ -422,7 +425,8 @@
       var UI = {
         ar: {
           heroTagline: "اقْرَأْ • تَدَبَّرْ • احْفَظْ",
-          heroSub: "سورة صٓ · الآية ٢٩ — نصّ الآيات بالرسم العثماني كامل التشكيل، وتفسيرها من «التفسير الميسّر»، وترجمة إنجليزية معتمدة (صحيح إنترناشونال)، مع سبب نزول كل سورة حيث ثبت، وخريطة حفظ تقسّمها إلى مقاطع موضوعية.",
+          heroRef: "سورة صٓ · الآية ٢٩",
+          heroSub: "نصّ الآيات بالرسم العثماني كامل التشكيل، وتفسيرها من «التفسير الميسّر»، وترجمة إنجليزية معتمدة (صحيح إنترناشونال)، مع سبب نزول كل سورة حيث ثبت، وخريطة حفظ تقسّمها إلى مقاطع موضوعية.",
           settings: "تخصيص المظهر",
           searchPh: "ابحث عن سورة… باسمها أو رقمها أو موضوعها",
           searchAria: "ابحث عن سورة باسمها أو رقمها أو موضوعها",
@@ -493,7 +497,7 @@
           setAccent: "لون الواجهة", setBg: "خلفية الصفحة", bgAuto: "تلقائي (حسب الجهاز)", bgPaper: "أبيض", bgParchment: "رقّي دافئ", bgNight: "ليلي",
           setQuranSize: "حجم خط الآيات", setQuranColor: "لون خط الآيات",
           qcDefault: "افتراضي", qcGreen: "أخضر غامق", qcBrown: "بني", qcNavy: "كحلي", qcCharcoal: "فحمي", qcBlack: "أسود",
-          setUiFont: "حجم خط الواجهة", uiNormal: "عادي", uiLarge: "كبير",
+          setUiFont: "حجم خط الواجهة", uiNormal: "عادي", uiLarge: "كبير", setReciter: "القارئ",
           setHl: "تظليل النص وتعليمه",
           hlHelp: "حدّد أي جزء من نص الآيات بلمسه أو بالفأرة لتظهر لك ألوان التظليل، أو اضغط زر القلم بجانب أي آية لتعليم الآية كلها بلون يتنقّل بين الأصفر والأخضر والوردي والأزرق ثم الإلغاء.",
           clearHl: "مسح كل تظليل هذه السورة",
@@ -516,7 +520,8 @@
         },
         en: {
           heroTagline: "Read • Ponder • Memorize",
-          heroSub: "Surah Sad, verse 29 — the verses in Uthmani script with full tashkeel, their explanation from Tafsir al-Muyassar, the Sahih International English translation, the reason for each surah's revelation where reliably established, and a memorization map dividing it into thematic sections.",
+          heroRef: "Surah Sad, verse 29",
+          heroSub: "The verses in Uthmani script with full tashkeel, their explanation from Tafsir al-Muyassar, the Sahih International English translation, the reason for each surah's revelation where reliably established, and a memorization map dividing it into thematic sections.",
           settings: "Customize appearance",
           searchPh: "Search for a surah… by name, number, or theme",
           searchAria: "Search for a surah by name, number, or theme",
@@ -587,7 +592,7 @@
           setAccent: "Interface color", setBg: "Page background", bgAuto: "Automatic (device)", bgPaper: "White", bgParchment: "Warm parchment", bgNight: "Night",
           setQuranSize: "Verse font size", setQuranColor: "Verse text color",
           qcDefault: "Default", qcGreen: "Deep green", qcBrown: "Brown", qcNavy: "Navy", qcCharcoal: "Charcoal", qcBlack: "Black",
-          setUiFont: "Interface font size", uiNormal: "Normal", uiLarge: "Large",
+          setUiFont: "Interface font size", uiNormal: "Normal", uiLarge: "Large", setReciter: "Reciter",
           setHl: "Highlighting & marking text",
           hlHelp: "Select any part of the verse text with your finger or mouse and the highlight colors will appear, or tap the pen button beside any verse to mark the whole verse with a color that cycles through yellow, green, pink, blue, then off.",
           clearHl: "Clear all highlights in this surah",
@@ -1272,6 +1277,11 @@
           '<button type="button" class="segbtn' + (settings.uiFont === "normal" ? " on" : "") + '" data-uifont="normal">' + esc(t.uiNormal) + "</button>" +
           '<button type="button" class="segbtn' + (settings.uiFont === "large" ? " on" : "") + '" data-uifont="large">' + esc(t.uiLarge) + "</button>" +
           "</div></div>";
+        // القارئ
+        h += '<div class="set-group"><span class="set-lbl">' + esc(t.setReciter) + '</span>' +
+          '<select id="reciterSelect" class="reciter-select" aria-label="' + esc(t.setReciter) + '">' +
+          RECITERS.map(function (r) { return '<option value="' + r.id + '"' + (reciter === r.id ? " selected" : "") + ">" + esc(r.name[lang]) + "</option>"; }).join("") +
+          "</select></div>";
         // التظليل
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setHl) + '</span><p class="set-note">' + esc(t.hlHelp) + "</p>" +
           '<div class="reset-row"><button type="button" class="segbtn" id="clearHlBtn">' + esc(t.clearHl) + "</button>" +
@@ -1318,6 +1328,12 @@
           r.addEventListener("input", function () {
             settings.quranScale = parseFloat(r.value);
             applyFontScaleThrottled();
+          });
+        });
+        document.querySelectorAll("#settingsPanel #reciterSelect, #settingsPanel2 #reciterSelect").forEach(function (s) {
+          s.addEventListener("change", function () {
+            if (RECITERS.some(function (r) { return r.id === s.value; })) { reciter = s.value; saveReciter(); }
+            if (playingAyah !== null) stopAudio();
           });
         });
         document.querySelectorAll("#settingsPanel #clearHlBtn, #settingsPanel2 #clearHlBtn").forEach(function (b) {
@@ -1641,6 +1657,26 @@
       var current = null;
       var requestedN = null;
 
+      /* ---------- القارئ ---------- */
+      var RECITERS = [
+        { id: "alafasy", name: { ar: "مشاري راشد العفاسي", en: "Mishary Rashid Alafasy" } },
+        { id: "husary", name: { ar: "محمود خليل الحصري", en: "Mahmoud Khalil Al-Husary" } },
+        { id: "minshawi", name: { ar: "محمد صديق المنشاوي", en: "Mohamed Siddiq El-Minshawi" } },
+        { id: "mahermuaiqly", name: { ar: "ماهر المعيقلي", en: "Maher Al Muaiqly" } },
+        { id: "ahmedajamy", name: { ar: "أحمد بن علي العجمي", en: "Ahmed ibn Ali al-Ajamy" } },
+        { id: "hudhaify", name: { ar: "علي الحذيفي", en: "Ali Al-Hudhaify" } },
+        { id: "shaatree", name: { ar: "أبو بكر الشاطري", en: "Abu Bakr al-Shatri" } },
+        { id: "muhammadayyoub", name: { ar: "محمد أيوب", en: "Muhammad Ayyoub" } }
+      ];
+      var reciter = (function () {
+        try {
+          var v = localStorage.getItem("holyquran-reciter");
+          if (RECITERS.some(function (r) { return r.id === v; })) return v;
+        } catch (e) {}
+        return "alafasy";
+      })();
+      function saveReciter() { try { localStorage.setItem("holyquran-reciter", reciter); } catch (e) {} }
+
       var audio = new Audio();
       var playingAyah = null;
       var continuous = true;
@@ -1678,7 +1714,7 @@
         var a = current.ayahs[n - 1];
         if (!a) return;
         repeatCount = 0;
-        audio.src = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/" + a.globalNumber + ".mp3";
+        audio.src = "https://cdn.islamic.network/quran/audio/128/ar." + reciter + "/" + a.globalNumber + ".mp3";
         playingAyah = n;
         refreshPlayButtons();
         var stopBtn = document.getElementById("stopAudioBtn");
@@ -2068,7 +2104,7 @@
       function applyStaticStrings() {
         var t = T();
         document.getElementById("heroTagline").textContent = t.heroTagline;
-        document.getElementById("heroSub").textContent = t.heroSub;
+        document.getElementById("heroSub").innerHTML = '<span class="hero-ref">' + esc(t.heroRef) + "</span>" + esc(t.heroSub);
         document.getElementById("settingsBtn").innerHTML = ICO.gear + esc(t.settings);
         searchInput.placeholder = t.searchPh;
         searchInput.setAttribute("aria-label", t.searchAria);

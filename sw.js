@@ -1,9 +1,9 @@
 /* Holy Quran app — service worker: caches the app shell (page, manifest,
-   icons) so the installed app opens instantly and keeps working offline.
+   icons, emblem) so the installed app opens instantly and keeps working offline.
    Quran text is embedded in the page itself; tafsir and audio still load
    from the network when available (cross-origin requests pass through). */
-var CACHE = 'holy-quran-v1';
-var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var CACHE = 'holy-quran-v2';
+var ASSETS = ['./', './index.html', './emblem.png', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
 });
@@ -19,7 +19,7 @@ self.addEventListener('fetch', function (e) {
     var net = fetch(e.request).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        caches.open(CACHE).then(function (c) { c.put(e.request.url.split('?')[0], copy); });
       }
       return res;
     }).catch(function () { return hit; });
