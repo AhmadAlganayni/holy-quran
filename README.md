@@ -17,6 +17,6 @@ https://ahmadalganayni.github.io/holy-quran/
 
 ## Note / ملحوظة
 
-This Mushaf was made for the sake of Allah. Please remember us in your dua.
 هذا المصحف أُعِدَّ لوجه الله تعالى، ونرجو الدعاء.
+This Mushaf was made for the sake of Allah. Please remember us in your dua.
 عَفَا اللَّهُ عَنْ أَحْمَدَ مُحَمَّدِ الْجَنَايِنِيِّ وَأَبِيهِ وَأُمِّهِ وَإِخْوَتِهِ، مَا سَلَفَ وَمَا هُوَ قَائِمٌ وَمَا هُوَ آتٍ.
