@@ -141,7 +141,7 @@
       .pillbtn[disabled] { opacity: 0.45; cursor: default; }
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
-      .mushaf-line { --mushaf-size: clamp(1.65rem, 7.5vw, 2rem); font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2.2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      .mushaf-line { --mushaf-size: clamp(0.75rem, 3.6vw, 1.35rem); font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--mushaf-size) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
@@ -156,7 +156,7 @@
       .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); }
       .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); }
       .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
-      .mushaf-line .ayah-end { display: inline-flex; width: 1.35rem; height: 1.35rem; margin: 0 0.2rem; transform: translateY(0.15rem); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.68rem; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1px solid var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+      .mushaf-line .ayah-end { display: inline-flex; width: 1.35em; height: 1.35em; margin: 0 0.2em; transform: translateY(0.15em); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.68em; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1px solid var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
       #lineTools { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
       #lineTools button.marked { color: var(--gold); }
