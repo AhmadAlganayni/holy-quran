@@ -160,9 +160,9 @@
       .mushaf-panel .pillbtn.on { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.centered-short { text-align: center; text-align-last: center; } /* سطر قصير: يُوسَّط بفراغات طبيعية بدل مدّه للطرفين */
-      .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 700; font-family: "Amiri Quran", serif; font-size: calc(var(--mushaf-size) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 4px; box-shadow: 0 0 0 1px var(--quran-bg, #111), inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 0.9rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 6%, transparent)); padding: 0.45rem 0.9rem; margin: 0.4rem 0; letter-spacing: 0.02em; } /* عنوان السورة مزخرف مثل Golden Quran: إطار ذهبي مزدوج بزخرفة داخلية، وحجمه وتصميمه ثابتان في كل السور */
-      .mushaf-line.surah-head::before { content: "✦"; margin-inline-end: 0.7rem; }
-      .mushaf-line.surah-head::after { content: "✦"; margin-inline-start: 0.7rem; }
+      .mushaf-line.surah-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; text-align: center; color: var(--gold); font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 1.5; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 0.3rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 6%, transparent)); padding: 0.35rem 0.9rem; margin: 0.4rem 0; } /* عنوان السورة منسوخ من Golden Quran: شريط ذهبي ممتد بعرض الصفحة، زخرفة نباتية في الطرفين، وحجم ثابت (1.55rem) في كل السور */
+      .mushaf-line.surah-head::before { content: "❁"; font-size: 1.25rem; }
+      .mushaf-line.surah-head::after { content: "❁"; font-size: 1.25rem; }
       .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 2; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
       .mushaf-line .basmala-qcf { font-family: "QCF-P1", serif; }
       .mushaf-line.empty-line { min-height: 1em; }
@@ -2921,30 +2921,6 @@
               var nextFit = mushafShrunkSize(curFit, contentOverflow);
               if (nextFit > 0 && nextFit < curFit) page.style.setProperty("--mushaf-size", nextFit.toFixed(1) + "px");
             }
-          }
-        }
-        /* Grow the font to fill width gaps: when the widest line still leaves space
-           and the page fits vertically, enlarge the font so reading is easier and clearer
-           (user request). Revert the step if it overflows the height. */
-        for (var growIter = 0; growIter < 4; growIter++) {
-          var curGrow = parseFloat(page.style.getPropertyValue("--mushaf-size")) || 0;
-          if (!curGrow) break;
-          var maxW2 = 0;
-          page.querySelectorAll(".mushaf-line:not(.empty-line)").forEach(function (ln) {
-            var probe = ln.cloneNode(true);
-            probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;display:inline-block;white-space:nowrap;text-align:center;width:auto;";
-            page.appendChild(probe);
-            var w = probe.offsetWidth;
-            probe.remove();
-            if (w > maxW2) maxW2 = w;
-          });
-          if (!maxW2 || maxW2 >= cw - 2) break;
-          var grown = curGrow * (cw / maxW2);
-          if (!(grown > curGrow)) break;
-          page.style.setProperty("--mushaf-size", grown.toFixed(1) + "px");
-          if (page.scrollHeight > page.clientHeight + 1) {
-            page.style.setProperty("--mushaf-size", curGrow.toFixed(1) + "px");
-            break;
           }
         }
         centerShortMushafLines();
