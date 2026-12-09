@@ -2833,7 +2833,7 @@
       function shouldCenterMushafLine(natW, contW, gaps) {
         if (natW <= 0 || contW <= 0 || natW >= contW) return false;
         var g = gaps > 0 ? gaps : 1;
-        return (contW - natW) / g > 30;
+        return (contW - natW) / g > 50;
       }
       function centerShortMushafLines() {
         if (!currentPage || pageLayout !== "mushaf") return;
