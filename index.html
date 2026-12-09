@@ -3185,7 +3185,6 @@
           }
         });
         var complete = injectMovedVerses(n);
-        if (changed) savePageLines(n, payload);
         return complete;
       }
       function injectMovedVerses(n) {
@@ -3294,7 +3293,6 @@
         var entry = pageCache[donor];
         if (!entry) return;
         repairPageAyahs(donor, entry.ayahs);
-        savePage(donor, entry);
         pageMovesFrom(donor).forEach(function (mv) {
           if (pageCache[mv.to] && injectMovedAyahs(mv.to)) rerenderPageSoon(mv.to);
         });
@@ -3355,8 +3353,8 @@
             var payload = normalizeLinesPayload(json);
             if (!payload) throw new Error("bad payload");
             pageLinesCache[n] = payload;
-            repairPageLines(n);
             savePageLines(n, payload);
+            repairPageLines(n);
             ensurePageMoves(n);
             if (currentPage && currentPage.number === n) {
               var y = window.scrollY;
@@ -3630,9 +3628,7 @@
       function repairCachedPageAyahs(n) {
         var entry = pageCache[n];
         if (!entry) return;
-        var before = entry.ayahs.length;
         repairPageAyahs(n, entry.ayahs);
-        if (entry.ayahs.length !== before) savePage(n, entry);
         ensurePageAyahMoves(n);
       }
       function openPage(n, push) {
@@ -3663,8 +3659,8 @@
             });
             var juz = ayahs.length ? ayahs[0].juz : 0;
             pageCache[n] = { number: d.number || n, juz: juz, ayahs: ayahs, transLoaded: false };
-            repairPageAyahs(n, pageCache[n].ayahs);
             savePage(n, pageCache[n]);
+            repairPageAyahs(n, pageCache[n].ayahs);
             ensurePageAyahMoves(n);
             if (requestedPage === n && !surahView.classList.contains("hidden")) {
               currentPage = pageCache[n];
