@@ -2108,23 +2108,53 @@
         renderAyahNote(T().ayahSearching);
         var seq = ++ayahSearchSeq;
         var edition = lang === "ar" ? "quran-uthmani" : "en.sahih";
-        fetch("https://api.alquran.cloud/v1/search/" + encodeURIComponent(q) + "/all/" + edition)
-          .then(function (r) {
-            if (r.status === 404) return { data: { count: 0, matches: [] } };
-            if (!r.ok) throw new Error("http " + r.status);
-            return r.json();
-          })
-          .then(function (j) {
+        /* Multi-word search: the API only matches an EXACT phrase, so a
+           query like "يحذر الاخرة" (words that never occur adjacently)
+           returned nothing even though verses contain each word. Split
+           the query into words, search each word, then combine: verses
+           containing ALL words first, then verses containing ANY word
+           (most matching words first). A single word keeps the old
+           exact search. */
+        var words = q.split(/\s+/).filter(function (w) { return w.length >= 2; });
+        function fetchOne(w) {
+          return fetch("https://api.alquran.cloud/v1/search/" + encodeURIComponent(w) + "/all/" + edition)
+            .then(function (r) {
+              if (r.status === 404) return { data: { count: 0, matches: [] } };
+              if (!r.ok) throw new Error("http " + r.status);
+              return r.json();
+            });
+        }
+        function fail() {
+          if (seq !== ayahSearchSeq) return;
+          box.innerHTML = "";
+          document.getElementById("ayahSecH").classList.add("hidden");
+          renderAyahNote(T().ayahError);
+        }
+        if (words.length <= 1) {
+          fetchOne(q).then(function (j) {
             if (seq !== ayahSearchSeq) return;
             if (!j || !j.data || !Array.isArray(j.data.matches)) throw new Error("bad payload");
             renderAyahResults(j.data.matches, j.data.count, q);
-          })
-          .catch(function () {
-            if (seq !== ayahSearchSeq) return;
-            box.innerHTML = "";
-            document.getElementById("ayahSecH").classList.add("hidden");
-            renderAyahNote(T().ayahError);
+          }).catch(fail);
+          return;
+        }
+        Promise.all(words.map(fetchOne)).then(function (results) {
+          if (seq !== ayahSearchSeq) return;
+          var byNum = {};
+          results.forEach(function (j) {
+            if (!j || !j.data || !Array.isArray(j.data.matches)) return;
+            j.data.matches.forEach(function (m) {
+              var key = m.number;
+              if (!byNum[key]) byNum[key] = { m: m, c: 0 };
+              byNum[key].c++;
+            });
           });
+          var all = Object.keys(byNum).map(function (k) { return byNum[k]; });
+          var full = all.filter(function (x) { return x.c === words.length; }).sort(function (a, b) { return a.m.number - b.m.number; });
+          var part = all.filter(function (x) { return x.c < words.length; }).sort(function (a, b) { return (b.c - a.c) || (a.m.number - b.m.number); });
+          var combined = full.concat(part).map(function (x) { return x.m; });
+          renderAyahResults(combined, combined.length, q);
+        }).catch(fail);
       }
       function renderAyahResults(matches, total, q) {
         var t = T();
@@ -2915,9 +2945,6 @@
           if (availH < 0) availH = 0;
           if (availH > 0) { page.style.height = availH + "px"; page.style.minHeight = availH + "px"; }
         } catch (e) { availH = 0; }
-        var allowance = 10;
-        if (page.querySelector(".mushaf-line.surah-head")) allowance += 70;
-        if (page.querySelector(".mushaf-line.basmala-line")) allowance += 40;
         var maxW = 0, curSize = 0;
         var first = page.querySelector(".mushaf-line:not(.surah-head):not(.basmala-line):not(.empty-line)");
         if (first) { try { curSize = parseFloat(window.getComputedStyle(first).fontSize) || 0; } catch (e) { curSize = 0; } }
@@ -2940,8 +2967,14 @@
         if (maxW > 0 && curSize > 0) {
           /* Height-based size directly (not via mushafFitSize's width
              scaling, which would inherit the previous page's font size
-             through curSize and reintroduce the inconsistency). */
-          var fitH = availH > 0 ? (availH - allowance) / 25.5 : 0;
+             through curSize and reintroduce the inconsistency). No
+             allowance subtraction: the printed Mushaf uses ONE font size
+             on every page, header or not. Subtracting the header/Basmala
+             height (70/40px) from the verse-line budget made surah-start
+             pages render 1-4px smaller (p187/p208/p600 on the live
+             check) — the last inconsistency. The flexbox layout spreads
+             the lines and the shrink loop below stays as a safety net. */
+          var fitH = availH > 0 ? availH / 25.5 : 0;
           var fit = fitH * (settings.quranScale || 1);
           if (fit > fitH) fit = fitH;
           if (fit > 0) page.style.setProperty("--mushaf-size", fit.toFixed(1) + "px");
