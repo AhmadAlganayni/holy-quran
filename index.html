@@ -166,17 +166,25 @@
       .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 1.7; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
       .mushaf-line .basmala-qcf { font-family: "QCF-P1", serif; }
       .mushaf-line.empty-line { min-height: 1em; }
-      .mushaf-line .qword.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 0.25rem; }
+      .mushaf-line .qword.selected, .mushaf-line .ayah-end.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); }
+      .mushaf-line .qword.selected { border-radius: 0.25rem; }
+      /* Ayah-end marker inside a highlight/selection: same background as
+         the band (no pale hole), keeps its circle (no square), no border
+         and no shadow (no outline, no overshoot past it), centred in the band. */
+      .mushaf-line .ayah-end.selected, .mushaf-line .ayah-end.hl-yellow, .mushaf-line .ayah-end.hl-green, .mushaf-line .ayah-end.hl-pink, .mushaf-line .ayah-end.hl-blue { border-color: transparent; box-shadow: none; vertical-align: middle; transform: none; }
       .mushaf-line .qword.playing, .mushaf-line .ayah-end.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-      .mushaf-line .qword.hl-yellow, .mushaf-line .ayah-end.hl-yellow { background: var(--hl-yellow); box-shadow: 0.75em 0 0 var(--hl-yellow), -0.75em 0 0 var(--hl-yellow); }
-      .mushaf-line .qword.hl-green, .mushaf-line .ayah-end.hl-green { background: var(--hl-green); box-shadow: 0.75em 0 0 var(--hl-green), -0.75em 0 0 var(--hl-green); }
-      .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); box-shadow: 0.75em 0 0 var(--hl-pink), -0.75em 0 0 var(--hl-pink); }
-      .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); box-shadow: 0.75em 0 0 var(--hl-blue), -0.75em 0 0 var(--hl-blue); }
+      .mushaf-line .qword.hl-yellow { background: var(--hl-yellow); box-shadow: 0.75em 0 0 var(--hl-yellow), -0.75em 0 0 var(--hl-yellow); }
+      .mushaf-line .ayah-end.hl-yellow { background: var(--hl-yellow); }
+      .mushaf-line .qword.hl-green { background: var(--hl-green); box-shadow: 0.75em 0 0 var(--hl-green), -0.75em 0 0 var(--hl-green); }
+      .mushaf-line .ayah-end.hl-green { background: var(--hl-green); }
+      .mushaf-line .qword.hl-pink { background: var(--hl-pink); box-shadow: 0.75em 0 0 var(--hl-pink), -0.75em 0 0 var(--hl-pink); }
+      .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); }
+      .mushaf-line .qword.hl-blue { background: var(--hl-blue); box-shadow: 0.75em 0 0 var(--hl-blue), -0.75em 0 0 var(--hl-blue); }
+      .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); }
       /* One continuous highlight for the whole ayah, not separate boxes
          per word: the shadow bridges the space between words, and the
          square ends read as a single highlighter stroke. */
-      .mushaf-line .qword.hl-yellow, .mushaf-line .qword.hl-green, .mushaf-line .qword.hl-pink, .mushaf-line .qword.hl-blue,
-      .mushaf-line .ayah-end.hl-yellow, .mushaf-line .ayah-end.hl-green, .mushaf-line .ayah-end.hl-pink, .mushaf-line .ayah-end.hl-blue { border-radius: 0; }
+      .mushaf-line .qword.hl-yellow, .mushaf-line .qword.hl-green, .mushaf-line .qword.hl-pink, .mushaf-line .qword.hl-blue { border-radius: 0; }
       .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
       .mushaf-line .ayah-end { display: inline-flex; width: 1.35em; height: 1.35em; margin: 0 0.2em; transform: translateY(0.15em); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.68em; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1px solid var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
@@ -369,7 +377,7 @@
       .settings .reset-row { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
       /* ---------- شريط التظليل العائم ---------- */
-      .hl-bar { position: fixed; z-index: 60; display: flex; gap: 0.3rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.45rem; box-shadow: 0 6px 24px rgba(0,0,0,0.22); }
+      .hl-bar { position: fixed; z-index: 60; display: flex; gap: 0.3rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.45rem; box-shadow: 0 6px 24px rgba(0,0,0,0.22); max-width: calc(100vw - 1rem); flex-wrap: wrap; justify-content: center; }
       .hl-bar .hl-lbl { font-size: 0.78rem; font-weight: 600; color: var(--dim); padding-inline: 0.3rem; }
       .hl-bar button { width: 2.25rem; height: 2.25rem; min-height: 2.25rem; border-radius: 999px; border: 1px solid var(--border); padding: 0; }
       .hl-bar button.clear-hl { width: auto; padding: 0 0.7rem; font-size: 0.8rem; font-weight: 600; background: var(--surface-alt); color: var(--text); }
@@ -633,13 +641,13 @@
           qcDefault: "افتراضي", qcGreen: "أخضر غامق", qcBrown: "بني", qcNavy: "كحلي", qcCharcoal: "فحمي", qcBlack: "أسود",
           setUiFont: "حجم خط الواجهة", uiNormal: "عادي", uiLarge: "كبير", setReciter: "القارئ",
           setHl: "تظليل النص وتعليمه",
-          hlHelp: "حدّد أي جزء من نص الآيات بلمسه أو بالفأرة لتظهر لك ألوان التظليل، أو اضغط زر القلم بجانب أي آية لتعليمها باللون الحالي — واضغطه مرة أخرى لإزالة التظليل — واضغطه مطولًا لاختيار لون آخر.",
+          hlHelp: "للتظليل اضغط ضغطة مطوّلة على أي كلمة فيتظلّل كل الآية بلون واحد متّصل؛ ولاختيار لون التظليل اضغط زرّ القلم؛ ولإزالة التظليل اضغط ضغطة واحدة في أي مكان على الصفحة. ويمكنك أيضًا تحديد جزء من النص بلمسه لتظهر ألوان التظليل.",
           clearHl: "مسح كل تظليل هذه السورة",
           reset: "استعادة الافتراضي",
           preview: "معاينة",
           hlLabel: "ظلّل:", hlClearSel: "مسح",
           vocabHintT: "معاني المفردات وسبب نزول الآية",
-          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة ليتظلّل كل الآية بلون واحد متّصل؛ ولمعنى كلمة معيّنة اضغط عليها ضغطة واحدة ثم زرّ المصباح في شريط الأدوات. والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
+          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة ليتظلّل كل الآية بلون واحد متّصل؛ واضغط ضغطة واحدة على أي كلمة لترى معناها مباشرة؛ واضغط ضغطة واحدة في أي مكان لإزالة التظليل. والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
           vocabHint2: "واضغط ضغطة مطوّلة على رقم الآية — أو زرّ المخطوطة بجانبها — ليظهر سبب نزولها حيث ثبت برواية موثّقة.",
           wordMeaning: "معنى المفردة",
           meaningBtn: function (w) { return "معنى كلمة «" + w + "»"; },
@@ -763,13 +771,13 @@
           qcDefault: "Default", qcGreen: "Deep green", qcBrown: "Brown", qcNavy: "Navy", qcCharcoal: "Charcoal", qcBlack: "Black",
           setUiFont: "Interface font size", uiNormal: "Normal", uiLarge: "Large", setReciter: "Reciter",
           setHl: "Highlighting & marking text",
-          hlHelp: "Select any part of the verse text with your finger or mouse and the highlight colors will appear, or tap the pen button beside any verse to mark it with the current color — tap again to remove it — and long-press the pen to choose a different color.",
+          hlHelp: "To highlight, long-press any word and the whole verse is marked in one continuous colour; tap the pen button to choose the highlight colour; tap once anywhere on the page to clear a highlight. You can also select part of the text to show the highlight colours.",
           clearHl: "Clear all highlights in this surah",
           reset: "Reset to defaults",
           preview: "Preview",
           hlLabel: "Highlight:", hlClearSel: "Clear",
           vocabHintT: "Word meanings & the verse's reason for revelation",
-          vocabHint1: "Long-press any word to highlight the whole verse in one continuous colour; for a word\u2019s meaning, tap the word once, then the bulb button in the toolbar. Words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
+          vocabHint1: "Long-press any word to highlight the whole verse in one continuous colour; tap a word once to see its meaning directly; tap once anywhere to clear a highlight. Words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
           vocabHint2: "Long-press the verse number — or tap the scroll button beside the verse — to see its reason for revelation where one is reliably documented.",
           wordMeaning: "Word meaning",
           meaningBtn: function (w) { return "Meaning of \u201c" + w + "\u201d"; },
@@ -2414,6 +2422,19 @@
         if (lineSel && lineSel.s === s && lineSel.a === a) renderLineTools();
         return next;
       }
+      /* A single tap anywhere on the page clears every long-press
+         highlight: highlighting is long-press only, so one tap dismisses it. */
+      function clearAllAyahHl() {
+        var keys = Object.keys(ayahHl);
+        if (!keys.length) return false;
+        keys.forEach(function (k) {
+          var p = k.split(":");
+          delete ayahHl[k];
+          applyAyahHl(Number(p[0]), Number(p[1]));
+        });
+        if (lineSel) renderLineTools();
+        return true;
+      }
       function setAyahMarkColor(s, a, c) {
         if (HL_ORDER.indexOf(c) === -1) return;
         hlColor = c;
@@ -2459,8 +2480,18 @@
           var b = e.target.closest ? e.target.closest("[data-hl]") : null;
           if (b && hlMenuTarget) {
             var c = b.getAttribute("data-hl");
-            setAyahMarkColor(hlMenuTarget.s, hlMenuTarget.a, c);
-            if (hlMenuTarget.btn) hlMenuTarget.btn.classList.add("marked");
+            var key = hlMenuTarget.s + ":" + hlMenuTarget.a;
+            if (ayahHl[key]) {
+              /* Already highlighted: change its colour. */
+              setAyahMarkColor(hlMenuTarget.s, hlMenuTarget.a, c);
+              if (hlMenuTarget.btn) hlMenuTarget.btn.classList.add("marked");
+            } else {
+              /* Not highlighted: only remember the colour for the next
+                 long-press highlight; a single tap never creates one. */
+              hlColor = c;
+              try { localStorage.setItem("holyquran-hl-color", c); } catch (e) {}
+              if (hlMenuTarget.btn) hlMenuTarget.btn.classList.remove("marked");
+            }
             hideHlColorMenu();
             return;
           }
@@ -2741,6 +2772,9 @@
               if (sheet && !sheet.classList.contains("hidden")) return;
               var sel = window.getSelection && window.getSelection();
               if (sel && !sel.isCollapsed) return;
+              /* A single tap anywhere on the page clears any long-press
+                 highlight (highlighting itself is long-press only). */
+              clearAllAyahHl();
               // Tap on a word in the Mushaf line layout: select that ayah and show its tools
               var lw = e.target.closest ? e.target.closest(".qword, .ayah-end") : null;
               if (lw && surahBody.contains(lw) && lw.closest(".mushaf-line")) {
@@ -2748,6 +2782,12 @@
                   ? { word: lw.getAttribute("data-word"), s: Number(lw.getAttribute("data-surah")), a: Number(lw.getAttribute("data-ayah")) }
                   : null;
                 selectLineAyah(Number(lw.getAttribute("data-surah")), Number(lw.getAttribute("data-ayah")));
+                /* Single tap on a word shows its meaning directly when it
+                   has one (no bulb tap needed); words without a meaning
+                   just select the ayah as before. */
+                if (lineSelWord && lookupGloss(lineSelWord.word)) {
+                  showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a);
+                }
                 return;
               }
               // Tap on ayah text: show/hide that ayah's tools (Mushaf flow)
@@ -2771,8 +2811,9 @@
             if (b.hasAttribute("data-mark")) {
               if ((!current && !currentPage) || !sNum) return;
               var an = Number(b.getAttribute("data-mark"));
-              var next = toggleAyahMark(sNum, an);
-              b.classList.toggle("marked", !!next);
+              /* Single tap only opens the colour menu; highlighting is
+                 long-press on a word only. */
+              openHlColorMenu(sNum, an, b);
               return;
             }
           });
@@ -2780,7 +2821,7 @@
         var vb = document.getElementById("versesBox");
         if (vb && !vb._lpBound) {
           vb._lpBound = true;
-          var pressTimer = null, pressWord = null, longFired = false;
+          var pressTimer = null, pressWord = null, longFired = false, pressX = 0, pressY = 0;
           function clearPress() {
             if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
             if (pressWord) pressWord.classList.remove("pressed");
@@ -2788,6 +2829,7 @@
           }
           vb.addEventListener("pointerdown", function (e) {
             longFired = false;
+            pressX = e.clientX || 0; pressY = e.clientY || 0;
             var w = e.target.closest ? e.target.closest(".qword") : null;
             var nb = e.target.closest ? e.target.closest(".ayah-num, .ayah-end") : null;
             if (w) {
@@ -2823,23 +2865,47 @@
                 clearPress();
               }, 550);
             } else {
-              var mb = e.target.closest ? e.target.closest("[data-mark]") : null;
-              if (mb) {
-                var sNum = wrapSurah(mb);
-                var an2 = Number(mb.getAttribute("data-mark"));
-                if (sNum && an2) {
+              /* Flowing view: the ayah text has no per-word spans, so a
+                 long-press on the ayah text itself highlights the whole
+                 ayah (the flowing pen is only a colour picker now). */
+              var at = e.target.closest ? e.target.closest(".ayah-text") : null;
+              if (at) {
+                var wrap = at.closest ? at.closest(".ayah-wrap") : null;
+                var sAt = wrap ? Number(wrap.getAttribute("data-surah")) : wrapSurah(at);
+                var aAt = Number(at.getAttribute("data-ayah"));
+                if (sAt && aAt) {
                   pressTimer = setTimeout(function () {
                     longFired = true;
                     var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                     hideHlBar();
-                    openHlColorMenu(sNum, an2, mb);
+                    toggleAyahMark(sAt, aAt);
                     clearPress();
                   }, 550);
+                }
+              } else {
+                var mb = e.target.closest ? e.target.closest("[data-mark]") : null;
+                if (mb) {
+                  var sNum = wrapSurah(mb);
+                  var an2 = Number(mb.getAttribute("data-mark"));
+                  if (sNum && an2) {
+                    pressTimer = setTimeout(function () {
+                      longFired = true;
+                      var sel = window.getSelection(); if (sel) sel.removeAllRanges();
+                      hideHlBar();
+                      openHlColorMenu(sNum, an2, mb);
+                      clearPress();
+                    }, 550);
+                  }
                 }
               }
             }
           });
           ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(function (ev) { vb.addEventListener(ev, clearPress, { passive: true }); });
+          /* A drag (swipe or text selection) is not a long-press: cancel it
+             once the finger moves, so a highlight never fires by mistake. */
+          vb.addEventListener("pointermove", function (e) {
+            if (pressTimer && (Math.abs((e.clientX || 0) - pressX) > 10 || Math.abs((e.clientY || 0) - pressY) > 10)) clearPress();
+          }, { passive: true });
           vb.addEventListener("contextmenu", function (e) {
             e.preventDefault();
             var w = e.target.closest ? e.target.closest(".qword") : null;
@@ -3626,7 +3692,10 @@
             else if (k === "meaning") { if (lineSelWord) showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a); }
             else if (k === "tafsir") showTafsir(s, a);
             else if (k === "asbab") showAyahSabab(s, a);
-            else if (k === "mark") { if (hlLongFired) { hlLongFired = false; } else toggleAyahMark(s, a); }
+            /* The pen is only a colour picker now: highlighting is
+               long-press on a word only, so a single tap on the pen
+               opens the colour menu instead of marking the ayah. */
+            else if (k === "mark") { if (hlLongFired) { hlLongFired = false; } else openHlColorMenu(s, a, b); }
             else if (k === "resume") setResume(s, a);
             else if (k === "close") clearLineSel();
           });
