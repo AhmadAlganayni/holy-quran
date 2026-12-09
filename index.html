@@ -142,7 +142,7 @@
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
-      .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: 1.7; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: var(--mushaf-lh, 1.7); color: var(--quran-color); text-align: justify; text-align-last: justify; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -160,18 +160,23 @@
       .mushaf-panel .pillbtn.on { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.centered-short { text-align: center; text-align-last: center; } /* سطر قصير: يُوسَّط بفراغات طبيعية بدل مدّه للطرفين */
-      .mushaf-line.surah-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; text-align: center; color: var(--gold); font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 2; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 0.3rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 6%, transparent)); padding: 0.6rem 0.9rem; margin: 0.4rem 0; } /* عنوان السورة منسوخ من Golden Quran: شريط ذهبي ممتد بعرض الصفحة، زخرفة نباتية في الطرفين، وحجم ثابت (1.55rem) في كل السور */
+      .mushaf-line.surah-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; text-align: center; color: var(--gold); font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 2; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 0.3rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 6%, transparent)); padding: 0.35rem 0.9rem; margin: 0.2rem 0; } /* عنوان السورة منسوخ من Golden Quran: شريط ذهبي ممتد بعرض الصفحة، زخرفة نباتية في الطرفين، وحجم ثابت (1.55rem) في كل السور */
       .mushaf-line.surah-head::before { content: "❁"; font-size: 1.25rem; }
       .mushaf-line.surah-head::after { content: "❁"; font-size: 1.25rem; }
-      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 2; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
+      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 1.7; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
       .mushaf-line .basmala-qcf { font-family: "QCF-P1", serif; }
       .mushaf-line.empty-line { min-height: 1em; }
       .mushaf-line .qword.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 0.25rem; }
       .mushaf-line .qword.playing, .mushaf-line .ayah-end.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-      .mushaf-line .qword.hl-yellow, .mushaf-line .ayah-end.hl-yellow { background: var(--hl-yellow); }
-      .mushaf-line .qword.hl-green, .mushaf-line .ayah-end.hl-green { background: var(--hl-green); }
-      .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); }
-      .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); }
+      .mushaf-line .qword.hl-yellow, .mushaf-line .ayah-end.hl-yellow { background: var(--hl-yellow); box-shadow: 0.22em 0 0 var(--hl-yellow), -0.22em 0 0 var(--hl-yellow); }
+      .mushaf-line .qword.hl-green, .mushaf-line .ayah-end.hl-green { background: var(--hl-green); box-shadow: 0.22em 0 0 var(--hl-green), -0.22em 0 0 var(--hl-green); }
+      .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); box-shadow: 0.22em 0 0 var(--hl-pink), -0.22em 0 0 var(--hl-pink); }
+      .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); box-shadow: 0.22em 0 0 var(--hl-blue), -0.22em 0 0 var(--hl-blue); }
+      /* One continuous highlight for the whole ayah, not separate boxes
+         per word: the shadow bridges the space between words, and the
+         square ends read as a single highlighter stroke. */
+      .mushaf-line .qword.hl-yellow, .mushaf-line .qword.hl-green, .mushaf-line .qword.hl-pink, .mushaf-line .qword.hl-blue,
+      .mushaf-line .ayah-end.hl-yellow, .mushaf-line .ayah-end.hl-green, .mushaf-line .ayah-end.hl-pink, .mushaf-line .ayah-end.hl-blue { border-radius: 0; }
       .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
       .mushaf-line .ayah-end { display: inline-flex; width: 1.35em; height: 1.35em; margin: 0 0.2em; transform: translateY(0.15em); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.68em; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1px solid var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
@@ -634,9 +639,10 @@
           preview: "معاينة",
           hlLabel: "ظلّل:", hlClearSel: "مسح",
           vocabHintT: "معاني المفردات وسبب نزول الآية",
-          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة من كلمات الآية ليظهر معناها؛ والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
+          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة ليتظلّل كل الآية بلون واحد متّصل؛ ولمعنى كلمة معيّنة اضغط عليها ضغطة واحدة ثم زرّ المصباح في شريط الأدوات. والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
           vocabHint2: "واضغط ضغطة مطوّلة على رقم الآية — أو زرّ المخطوطة بجانبها — ليظهر سبب نزولها حيث ثبت برواية موثّقة.",
           wordMeaning: "معنى المفردة",
+          meaningBtn: function (w) { return "معنى كلمة «" + w + "»"; },
           inAyah: function (surahName, n) { return "من الآية " + n + " · " + surahName; },
           noGloss: "هذه الكلمة ليست من المفردات المشروحة هنا لظهور معناها، ومعنى الآية كاملة في تفسيرها من «التفسير الميسّر» بزرّ الكتاب بجانب الآية.",
           glossSrc: "المعاني مختصرة من كتب غريب القرآن والتفسير الميسّر، بتصرّف يسير للاختصار.",
@@ -763,9 +769,10 @@
           preview: "Preview",
           hlLabel: "Highlight:", hlClearSel: "Clear",
           vocabHintT: "Word meanings & the verse's reason for revelation",
-          vocabHint1: "Long-press any word in a verse to see its meaning; words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
+          vocabHint1: "Long-press any word to highlight the whole verse in one continuous colour; for a word\u2019s meaning, tap the word once, then the bulb button in the toolbar. Words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
           vocabHint2: "Long-press the verse number — or tap the scroll button beside the verse — to see its reason for revelation where one is reliably documented.",
           wordMeaning: "Word meaning",
+          meaningBtn: function (w) { return "Meaning of \u201c" + w + "\u201d"; },
           inAyah: function (surahName, n) { return "From verse " + n + " · " + surahName; },
           noGloss: "This word is not among the glossed vocabulary because its meaning is plain; the verse as a whole is explained in Tafsir al-Muyassar via the book button beside the verse.",
           glossSrc: "Meanings abridged from the books of Gharib al-Quran and Tafsir al-Muyassar, lightly condensed.",
@@ -2733,6 +2740,9 @@
               // Tap on a word in the Mushaf line layout: select that ayah and show its tools
               var lw = e.target.closest ? e.target.closest(".qword, .ayah-end") : null;
               if (lw && surahBody.contains(lw) && lw.closest(".mushaf-line")) {
+                lineSelWord = (lw.classList && lw.classList.contains("qword"))
+                  ? { word: lw.getAttribute("data-word"), s: Number(lw.getAttribute("data-surah")), a: Number(lw.getAttribute("data-ayah")) }
+                  : null;
                 selectLineAyah(Number(lw.getAttribute("data-surah")), Number(lw.getAttribute("data-ayah")));
                 return;
               }
@@ -2782,7 +2792,17 @@
                 longFired = true;
                 var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                 hideHlBar();
-                showWordMeaning(w.getAttribute("data-word"), wrapSurah(w), Number(w.getAttribute("data-ayah")));
+                /* Long-press highlights the WHOLE ayah with the current
+                   colour (toggle). Single tap only selects the ayah /
+                   shows the panel, so tapping anywhere to bring up the
+                   index/page widget never highlights an ayah by mistake. */
+                var sLp = wrapSurah(w), aLp = Number(w.getAttribute("data-ayah"));
+                lineSelWord = { word: w.getAttribute("data-word"), s: sLp, a: aLp };
+                if (sLp && aLp) {
+                  toggleAyahMark(sLp, aLp);
+                  if (!(lineSel && lineSel.s === sLp && lineSel.a === aLp)) selectLineAyah(sLp, aLp);
+                  else renderLineTools();
+                }
                 clearPress();
               }, 550);
             } else if (nb) {
@@ -2859,6 +2879,7 @@
       var pageLinesFailed = {};
       var pageLinesLoading = {};
       var lineSel = null; // {s, a} ayah selected in the Mushaf line layout
+      var lineSelWord = null; // {word, s, a} last word tapped/long-pressed in a Mushaf line (for its meaning button)
       function setPageLayout(m) {
         if (m !== "mushaf" && m !== "normal") return;
         if (m === pageLayout) { if (m === "mushaf" && currentPage) loadPageLines(currentPage.number); return; }
@@ -3032,19 +3053,22 @@
             if (!(shrunk < curWrap)) break;
             page.style.setProperty("--mushaf-size", shrunk.toFixed(1) + "px");
           }
-          /* Grow the page, never shrink the font: on surah-start pages
+          /* Tighten line spacing, never the font: on surah-start pages
              the header + Basmala make the content taller than the fixed
-             page height, and shrinking the font to fit was what kept
-             those pages 1-4px smaller. The font stays exactly
-             availH/25.5 on every page; the page grows taller instead and
-             the body scrolls a little to the last line. */
-          for (var growIter = 0; growIter < 4; growIter++) {
+             page height. The user forbids scrolling and a growing page,
+             and the font must stay exactly availH/25.5 on every page —
+             so the verse line-height tightens just enough to fit (floor
+             1.55, so a wrapped line at 2 x 1.55 = 3.1x font is still
+             detected by the >3x wrap check). The page stays fixed
+             height, no scroll, all lines visible. */
+          page.style.setProperty("--mushaf-lh", "1.7");
+          for (var lhIter = 0; lhIter < 6; lhIter++) {
             var contentOverflow = page.scrollHeight - page.clientHeight;
             if (contentOverflow <= 1) break;
-            var curH = parseFloat(page.style.height) || page.getBoundingClientRect().height;
-            var newH = curH + contentOverflow + 4;
-            page.style.height = newH + "px";
-            page.style.minHeight = newH + "px";
+            var curLh = parseFloat(page.style.getPropertyValue("--mushaf-lh")) || 1.7;
+            var nextLh = curLh - 0.025;
+            if (nextLh < 1.55) break;
+            page.style.setProperty("--mushaf-lh", nextLh.toFixed(3));
           }
         }
         /* No per-page grow loop: growing the font per page is what made
@@ -3555,6 +3579,10 @@
       function clearLineSel() {
         document.querySelectorAll(".mushaf-line .qword.selected, .mushaf-line .ayah-end.selected").forEach(function (el) { el.classList.remove("selected"); });
         lineSel = null;
+        /* lineSelWord is intentionally NOT cleared here: selectLineAyah
+           calls clearLineSel before rendering the new selection, and
+           the word belongs to that new selection. It is reset by the
+           tap/long-press handlers themselves (null for an ayah-end). */
         var lt = document.getElementById("lineTools");
         if (lt) lt.classList.add("hidden");
         hideHlColorMenu();
@@ -3569,6 +3597,7 @@
         var isP = playingAyah === lineSel.a && playingSurah === lineSel.s;
         lt.innerHTML = '<span class="hl-lbl">' + esc(surahName(metaOf(lineSel.s))) + " · " + esc(t.ayahWord) + " " + num(lineSel.a) + "</span>" +
           '<button type="button" data-lt="play" aria-label="' + esc(isP ? t.pauseAyah(lineSel.a) : t.playAyah(lineSel.a)) + '">' + (isP ? ICO.pause : ICO.play) + "</button>" +
+          (lineSelWord ? '<button type="button" data-lt="meaning" aria-label="' + esc(t.meaningBtn(lineSelWord.word)) + '">' + ICO.bulb + "</button>" : "") +
           '<button type="button" data-lt="tafsir" aria-label="' + esc(t.tafsirBtn(lineSel.a)) + '">' + ICO.book + "</button>" +
           '<button type="button" data-lt="asbab" aria-label="' + esc(t.asbabBtn(lineSel.a)) + '">' + ICO.scroll + "</button>" +
           '<button type="button" data-lt="mark" class="' + (hl ? "marked" : "") + '" aria-label="' + esc(t.markBtn(lineSel.a)) + '">' + ICO.pen + "</button>" +
@@ -3580,6 +3609,7 @@
             if (!lineSel) return;
             var s = lineSel.s, a = lineSel.a;
             if (k === "play") playAyah(s, a);
+            else if (k === "meaning") { if (lineSelWord) showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a); }
             else if (k === "tafsir") showTafsir(s, a);
             else if (k === "asbab") showAyahSabab(s, a);
             else if (k === "mark") { if (hlLongFired) { hlLongFired = false; } else toggleAyahMark(s, a); }
