@@ -142,7 +142,7 @@
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
-      .mushaf-line { font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: right; text-align-last: right; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -2633,6 +2633,19 @@
         var next = curSize - (Math.max(0, overflow) + 8) / 30;
         return next > 0 ? next : 0;
       }
+      var mushafFontsLoaded = {};
+      function loadMushafPageFont(n) {
+        if (!n || mushafFontsLoaded[n]) return;
+        mushafFontsLoaded[n] = true;
+        try {
+          var fam = "QCF-P" + n;
+          var ff = new FontFace(fam, "url('https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p" + n + ".woff2') format('woff2')");
+          ff.load().then(function (f) {
+            try { document.fonts.add(f); } catch (e) {}
+            if (currentPage && currentPage.number === n && pageLayout === "mushaf") { fitMushafPage(); centerShortMushafLines(); }
+          }).catch(function () {});
+        } catch (e) {}
+      }
       function mushafVisibleHeight() {
         try {
           if (window.visualViewport && window.visualViewport.height) return window.visualViewport.height;
@@ -2643,6 +2656,8 @@
         if (!currentPage || pageLayout !== "mushaf") return;
         var page = document.getElementById("versesBox");
         if (!page || !page.classList.contains("mushaf-page")) return;
+        page.style.setProperty("--mushaf-font", "'QCF-P" + currentPage.number + "'");
+        loadMushafPageFont(currentPage.number);
         var cw = page.clientWidth;
         if (!cw) return;
         var availH = 0;
@@ -2801,7 +2816,7 @@
             var txt = w.text_uthmani;
             var ln = Number(w.line_number);
             if (!txt || !ln || ln < 1 || ln > 15) return null;
-            words.push({ t: txt, l: ln, e: w.char_type_name === "end" });
+            words.push({ t: txt, l: ln, e: w.char_type_name === "end", c: w.code_v2 || "" });
           }
           verses.push({ s: s, a: a, id: Number(v.id) || 0, words: words });
         }
@@ -2822,13 +2837,13 @@
       function loadPageLines(n) {
         if (pageLinesCache[n] || pageLinesFailed[n] || pageLinesLoading[n]) return;
         var saved = loadSavedPageLines(n);
-        if (saved) {
+        if (saved && saved.verses && saved.verses[0] && saved.verses[0].words && saved.verses[0].words[0] && saved.verses[0].words[0].c) {
           pageLinesCache[n] = saved;
           if (currentPage && currentPage.number === n) { var y0 = window.scrollY; renderPage(); window.scrollTo(0, y0); }
           return;
         }
         pageLinesLoading[n] = true;
-        fetch("https://api.quran.com/api/v4/verses/by_page/" + n + "?words=true&word_fields=text_uthmani")
+        fetch("https://api.quran.com/api/v4/verses/by_page/" + n + "?words=true&word_fields=text_uthmani,code_v2")
           .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
           .then(function (json) {
             pageLinesLoading[n] = false;
@@ -2856,7 +2871,7 @@
             var ln = lines[w.l - 1];
             if (!ln) return;
             ln.kind = "words";
-            ln.words.push({ t: w.t, e: w.e, s: v.s, a: v.a });
+            ln.words.push({ t: w.t, e: w.e, s: v.s, a: v.a, c: w.c || "" });
           });
         });
         payload.verses.forEach(function (v) {
@@ -2882,10 +2897,11 @@
         });
         return lines;
       }
-      function lineWordHtml(tok, s, a, extra) {
+      function lineWordHtml(tok, s, a, extra, glyph) {
         var g = lookupGloss(tok);
         if (g && stripMarks(g[0]).replace(/[^ء-ي]/g, "") === normalizeWord(tok)) g = null;
-        return '<span class="qword' + (g ? " has-gloss" : "") + (extra ? " " + extra : "") + '" data-word="' + esc(tok) + '" data-ayah="' + a + '" data-surah="' + s + '">' + esc(tok) + "</span>";
+        var shown = glyph || tok;
+        return '<span class="qword' + (g ? " has-gloss" : "") + (extra ? " " + extra : "") + '" data-word="' + esc(tok) + '" data-ayah="' + a + '" data-surah="' + s + '">' + esc(shown) + "</span>";
       }
       function linesPageHtml(d, t, linesPayload) {
         var lines = buildPageLines(linesPayload);
@@ -2908,7 +2924,7 @@
               if (w.e) {
                 parts.push('<span class="ayah-end' + (extra ? " " + extra : "") + '" data-surah="' + w.s + '" data-ayah="' + w.a + '">' + esc(w.t) + "</span>");
               } else {
-                parts.push(lineWordHtml(w.t, w.s, w.a, extra));
+                parts.push(lineWordHtml(w.t, w.s, w.a, extra, w.c));
               }
             });
             html += '<div class="mushaf-line' + (ln.centered ? " centered" : "") + '" dir="rtl">' + parts.join(" ") + "</div>";
