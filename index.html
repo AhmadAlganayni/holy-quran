@@ -141,7 +141,8 @@
       .pillbtn[disabled] { opacity: 0.45; cursor: default; }
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
-      .mushaf-line { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
+      #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
+      .mushaf-line { font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -2609,12 +2610,47 @@
         page.querySelectorAll(".mushaf-line:not(.centered):not(.surah-head):not(.basmala-line):not(.empty-line)").forEach(function (ln) {
           var probe = ln.cloneNode(true);
           probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;display:inline-block;white-space:nowrap;text-align:center;width:auto;";
-          document.body.appendChild(probe);
+          page.appendChild(probe);
           var w = probe.offsetWidth;
           probe.remove();
           var gaps = ln.querySelectorAll(".qword").length;
           ln.classList.toggle("centered-short", shouldCenterMushafLine(w, cw, gaps));
         });
+      }
+
+      /* ---------- خط المصحف يلائم الصفحة: يكبّر لحد ما يملا العرض والطول ---------- */
+      function mushafFitSize(curSize, cw, maxW, vh, scale) {
+        if (curSize <= 0 || cw <= 0 || maxW <= 0) return 0;
+        var sizeW = curSize * (cw / maxW);
+        var sizeH = vh > 0 ? (vh * 0.96) / 30 : 0;
+        var fitMax = sizeH > 0 ? Math.min(sizeW, sizeH) : sizeW;
+        var fit = fitMax * scale;
+        if (fit > fitMax) fit = fitMax;
+        return fit;
+      }
+      function fitMushafPage() {
+        if (!currentPage || pageLayout !== "mushaf") return;
+        var page = document.getElementById("versesBox");
+        if (!page || !page.classList.contains("mushaf-page")) return;
+        var cw = page.clientWidth;
+        if (!cw) return;
+        var maxW = 0, curSize = 0;
+        var first = page.querySelector(".mushaf-line:not(.surah-head):not(.basmala-line):not(.empty-line)");
+        if (first) { try { curSize = parseFloat(window.getComputedStyle(first).fontSize) || 0; } catch (e) { curSize = 0; } }
+        page.querySelectorAll(".mushaf-line:not(.empty-line)").forEach(function (ln) {
+          var probe = ln.cloneNode(true);
+          probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;display:inline-block;white-space:nowrap;text-align:center;width:auto;";
+          page.appendChild(probe);
+          var w = probe.offsetWidth;
+          probe.remove();
+          if (w > maxW) maxW = w;
+        });
+        if (maxW > 0 && curSize > 0) {
+          var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+          var fit = mushafFitSize(curSize, cw, maxW, vh, settings.quranScale);
+          if (fit > 0) page.style.setProperty("--mushaf-size", fit.toFixed(1) + "px");
+        }
+        centerShortMushafLines();
       }
 
       /* ---------- وضع المصحف الغامر: لوحة منزلقة + سحب لتقليب الصفحات ---------- */
@@ -3076,6 +3112,7 @@
           bindSurahEvents();
           bindPageNav();
           applyMushafMode();
+          fitMushafPage();
           clearLineSel();
           return;
         }
@@ -3138,7 +3175,7 @@
           }
         })();
         applyMushafMode();
-        centerShortMushafLines();
+        fitMushafPage();
       }
 
       /* ---------- تظليل النص المحدَّد ---------- */
@@ -3269,11 +3306,11 @@
       document.getElementById("backBtn").addEventListener("click", function () { showIndex(true); });
       bindMushafPanel();
       bindHlColorMenu();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { centerShortMushafLines(); });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitMushafPage(); });
       var mushafResizeTimer = null;
       window.addEventListener("resize", function () {
         if (mushafResizeTimer) clearTimeout(mushafResizeTimer);
-        mushafResizeTimer = setTimeout(centerShortMushafLines, 200);
+        mushafResizeTimer = setTimeout(fitMushafPage, 200);
       });
       document.getElementById("fontMinus").addEventListener("click", function () {
         settings.quranScale = Math.max(0.6, +(settings.quranScale - 0.1).toFixed(2));
