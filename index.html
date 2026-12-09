@@ -2833,7 +2833,7 @@
       function shouldCenterMushafLine(natW, contW, gaps) {
         if (natW <= 0 || contW <= 0 || natW >= contW) return false;
         var g = gaps > 0 ? gaps : 1;
-        return (contW - natW) / g > 20;
+        return (contW - natW) / g > 30;
       }
       function centerShortMushafLines() {
         if (!currentPage || pageLayout !== "mushaf") return;
@@ -3701,6 +3701,12 @@
               if (currentPage && currentPage.number === n && pageLayout === "mushaf") renderPage();
             });
           }
+          /* Preload neighbouring QCF fonts so page turns paint directly in
+             Madani QCF instead of flashing the Amiri fallback. */
+          if (n > 1) loadMushafPageFont(n - 1);
+          if (n < 604) loadMushafPageFont(n + 1);
+          if (n > 2) loadMushafPageFont(n - 2);
+          if (n < 603) loadMushafPageFont(n + 2);
           var hasBasmalaLn = buildPageLines(lines).some(function (ln) { return ln.kind === "basmala"; });
           if (hasBasmalaLn && !mushafFontsReady[1] && !mushafFontsFailed[1]) {
             loadMushafPageFont(1).then(function () {
