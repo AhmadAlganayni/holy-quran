@@ -3324,7 +3324,7 @@
         return { verses: verses };
       }
       function loadSavedPageLines(n) {
-        var raw = lsGet("holyquran-page-lines-v2-" + n);
+        var raw = lsGet("holyquran-page-lines-v3-" + n);
         if (!raw) return null;
         try {
           var d = JSON.parse(raw);
@@ -3333,7 +3333,7 @@
         } catch (e) { return null; }
       }
       function savePageLines(n, d) {
-        lsSet("holyquran-page-lines-v2-" + n, JSON.stringify(d));
+        lsSet("holyquran-page-lines-v3-" + n, JSON.stringify(d));
       }
       function loadPageLines(n) {
         if (pageLinesCache[n] || pageLinesFailed[n] || pageLinesLoading[n]) return;
@@ -3536,7 +3536,7 @@
         return null;
       }
       function loadSavedPage(n) {
-        var raw = lsGet("holyquran-page-" + n);
+        var raw = lsGet("holyquran-page-v2-" + n);
         if (!raw) return null;
         try {
           var d = JSON.parse(raw);
@@ -3546,7 +3546,7 @@
         } catch (e) { return null; }
       }
       function savePage(n, d) {
-        lsSet("holyquran-page-" + n, JSON.stringify({ number: n, juz: d.juz, ayahs: d.ayahs.map(function (a) { return { surah: a.surah, numberInSurah: a.numberInSurah, globalNumber: a.globalNumber, text: a.text, trans: a.trans || "", page: a.page, juz: a.juz }; }), transLoaded: !!d.transLoaded }));
+        lsSet("holyquran-page-v2-" + n, JSON.stringify({ number: n, juz: d.juz, ayahs: d.ayahs.map(function (a) { return { surah: a.surah, numberInSurah: a.numberInSurah, globalNumber: a.globalNumber, text: a.text, trans: a.trans || "", page: a.page, juz: a.juz }; }), transLoaded: !!d.transLoaded }));
       }
       function loadPageTrans(n) {
         if (!currentPage || currentPage.number !== n || currentPage.transLoaded) return;
