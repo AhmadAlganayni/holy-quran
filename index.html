@@ -2823,7 +2823,7 @@
         return { verses: verses };
       }
       function loadSavedPageLines(n) {
-        var raw = lsGet("holyquran-page-lines-" + n);
+        var raw = lsGet("holyquran-page-lines-v2-" + n);
         if (!raw) return null;
         try {
           var d = JSON.parse(raw);
@@ -2832,7 +2832,7 @@
         } catch (e) { return null; }
       }
       function savePageLines(n, d) {
-        lsSet("holyquran-page-lines-" + n, JSON.stringify(d));
+        lsSet("holyquran-page-lines-v2-" + n, JSON.stringify(d));
       }
       function loadPageLines(n) {
         if (pageLinesCache[n] || pageLinesFailed[n] || pageLinesLoading[n]) return;
