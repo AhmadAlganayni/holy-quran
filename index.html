@@ -143,9 +143,6 @@
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
       .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: right; text-align-last: right; }
-      .mushaf-loading { display: none; text-align: center; color: var(--muted); padding: 2.5rem 0; font-size: 1rem; }
-      .mushaf-page.mushaf-font-pending .mushaf-loading { display: block; }
-      .mushaf-page.mushaf-font-pending .mushaf-line { visibility: hidden; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -2825,26 +2822,13 @@
       var mushafFontPromises = {};
       var mushafFontsReady = {};
       var mushafFontsFailed = {};
-      /* QCF page fonts use private-use glyphs: painting them before the font arrives shows garbage, not fallback text. So a Mushaf page must never be painted with QCF glyphs until its font is ready. While it loads the lines stay hidden behind a loading note; if it fails we fall back to readable Uthmani text. In environments without FontFace (tests) the gate is skipped and glyphs render directly. */
-      function mushafFontGateApplies() {
-        try { return typeof FontFace !== "undefined" && !!(document.fonts && document.fonts.load); }
-        catch (e) { return false; }
-      }
-      function mushafFontIsReady(n) {
-        if (!n) return false;
-        if (mushafFontsReady[n]) return true;
-        try {
-          if (document.fonts && document.fonts.check("16px 'QCF-P" + n + "'")) { mushafFontsReady[n] = true; return true; }
-        } catch (e) {}
-        return false;
-      }
+      /* QCF page fonts use private-use glyphs: painting them before the font arrives shows garbage, not fallback text. So a Mushaf page shows READABLE Uthmani text (Amiri) until its QCF font has actually loaded, then swaps to the exact Madani glyphs; if the font fails it stays on readable Uthmani. Readiness is tracked ONLY by our own FontFace load resolving — document.fonts.check() proved unreliable (it reported ready while glyphs still rendered as garbage). No FontFace (tests/jsdom) => pretend ready so glyphs render. */
       function loadMushafPageFont(n) {
         if (!n) return Promise.resolve(false);
         if (mushafFontPromises[n]) return mushafFontPromises[n];
-        if (mushafFontIsReady(n)) { mushafFontPromises[n] = Promise.resolve(true); return mushafFontPromises[n]; }
-        if (!mushafFontGateApplies()) { mushafFontsReady[n] = true; mushafFontPromises[n] = Promise.resolve(true); return mushafFontPromises[n]; }
         var p;
         try {
+          if (typeof FontFace === "undefined") throw new Error("no FontFace");
           var fam = "QCF-P" + n;
           var ff = new FontFace(fam, "url('https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p" + n + ".woff2') format('woff2')");
           p = ff.load().then(function (f) {
@@ -2853,8 +2837,8 @@
             return true;
           }).catch(function () { mushafFontsFailed[n] = true; return false; });
         } catch (e) {
-          mushafFontsFailed[n] = true;
-          p = Promise.resolve(false);
+          if (typeof FontFace === "undefined") { mushafFontsReady[n] = true; p = Promise.resolve(true); }
+          else { mushafFontsFailed[n] = true; p = Promise.resolve(false); }
         }
         mushafFontPromises[n] = p;
         return p;
@@ -2870,24 +2854,7 @@
         var page = document.getElementById("versesBox");
         if (!page || !page.classList.contains("mushaf-page")) return;
         page.style.setProperty("--mushaf-font", "'QCF-P" + currentPage.number + "'");
-        var fnum = currentPage.number;
-        if (mushafFontGateApplies() && !mushafFontIsReady(fnum) && !mushafFontsFailed[fnum]) {
-          page.classList.add("mushaf-font-pending");
-          loadMushafPageFont(fnum).then(function (ok) {
-            if (!currentPage || currentPage.number !== fnum || pageLayout !== "mushaf") return;
-            var pg = document.getElementById("versesBox");
-            if (ok) {
-              if (pg) pg.classList.remove("mushaf-font-pending");
-              fitMushafPage(); centerShortMushafLines();
-            } else {
-              if (pg) pg.classList.remove("mushaf-font-pending");
-              renderPage();
-            }
-          });
-          return;
-        }
-        page.classList.remove("mushaf-font-pending");
-        loadMushafPageFont(fnum);
+        loadMushafPageFont(currentPage.number);
         var cw = page.clientWidth;
         if (!cw) return;
         var availH = 0;
@@ -3153,8 +3120,8 @@
       }
       function linesPageHtml(d, t, linesPayload) {
         var lines = buildPageLines(linesPayload);
-        var useGlyph = !mushafFontsFailed[d.number];
-        var html = '<section class="card mushaf-sheet" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page"><p class="mushaf-loading" dir="rtl">' + esc(t.loading) + '</p>';
+        var useGlyph = !!mushafFontsReady[d.number] && !mushafFontsFailed[d.number];
+        var html = '<section class="card mushaf-sheet" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page">';
         lines.forEach(function (ln) {
           if (ln.kind === "surah-head") {
             var meta = metaOf(ln.surah);
@@ -3408,6 +3375,11 @@
         html += pageNavHTML("top");
         var lines = pageLayout === "mushaf" ? pageLinesCache[n] : null;
         if (lines) {
+          if (!mushafFontsReady[n] && !mushafFontsFailed[n]) {
+            loadMushafPageFont(n).then(function () {
+              if (currentPage && currentPage.number === n && pageLayout === "mushaf") renderPage();
+            });
+          }
           html += linesPageHtml(d, t, lines);
           html += pageNavHTML("bottom");
           surahBody.innerHTML = html;
