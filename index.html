@@ -2019,7 +2019,46 @@
       var ayahSearchTimer = null;
       var AYAH_MAX = 50;
       function normForSearch(s) {
-        return stripMarks(String(s || "")).replace(/[اأإآٱٰ]/g, "").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
+        return stripMarks(String(s || "")).replace(/[ء]/g, "").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[اأإآٱٰ]/g, "").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
+      }
+      /* Full-Quran text for LOCAL ayah search (cached). The AlQuran Cloud
+         search API cannot find words written in Uthmani orthography
+         (e.g. الآخرة is ٱلْءَاخِرَةَ there, so even the fully vocalized
+         phrase "يَحْذَرُ الْآخِرَةَ" returns 404) — so the app searches
+         its own copy of the text with normForSearch, which strips
+         diacritics and normalizes alef/hamza forms. */
+      var quranTextCache = null;
+      function getQuranText() {
+        if (quranTextCache) return Promise.resolve(quranTextCache);
+        try {
+          var raw = localStorage.getItem("holyquran-full-text-v1");
+          if (raw) { quranTextCache = JSON.parse(raw); if (Array.isArray(quranTextCache) && quranTextCache.length > 6000) return Promise.resolve(quranTextCache); }
+        } catch (e) { /* fall through to fetch */ }
+        return fetch("https://api.alquran.cloud/v1/quran/quran-uthmani")
+          .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+          .then(function (j) {
+            var list = [];
+            (j.data.surahs || []).forEach(function (su) {
+              (su.ayahs || []).forEach(function (a) {
+                list.push({ number: a.number, surah: su.number, numberInSurah: a.numberInSurah, text: a.text, norm: normForSearch(a.text) });
+              });
+            });
+            if (list.length < 6000) throw new Error("short quran text");
+            quranTextCache = list;
+            try { localStorage.setItem("holyquran-full-text-v1", JSON.stringify(list)); } catch (e) { /* storage full/blocked: keep in-memory only */ }
+            return list;
+          });
+      }
+      function searchAyahsLocal(q) {
+        var nq = normForSearch(q);
+        var words = nq.split(/\s+/).filter(function (w) { return w.length >= 2; });
+        if (!words.length) return [];
+        return quranTextCache.filter(function (a) {
+          return words.every(function (w) { return a.norm.indexOf(w) !== -1; });
+        }).concat(quranTextCache.filter(function (a) {
+          return !words.every(function (w) { return a.norm.indexOf(w) !== -1; }) &&
+            words.some(function (w) { return a.norm.indexOf(w) !== -1; });
+        }));
       }
       function highlightMatch(text, query) {
         var nt = normForSearch(text), nq = normForSearch(query);
@@ -2107,54 +2146,41 @@
         if (q.length < 2) { box.innerHTML = ""; renderAyahNote(q ? T().ayahShort : T().ayahHint); return; }
         renderAyahNote(T().ayahSearching);
         var seq = ++ayahSearchSeq;
-        var edition = lang === "ar" ? "quran-uthmani" : "en.sahih";
-        /* Multi-word search: the API only matches an EXACT phrase, so a
-           query like "يحذر الاخرة" (words that never occur adjacently)
-           returned nothing even though verses contain each word. Split
-           the query into words, search each word, then combine: verses
-           containing ALL words first, then verses containing ANY word
-           (most matching words first). A single word keeps the old
-           exact search. */
-        var words = q.split(/\s+/).filter(function (w) { return w.length >= 2; });
-        function fetchOne(w) {
-          return fetch("https://api.alquran.cloud/v1/search/" + encodeURIComponent(w) + "/all/" + edition)
+        if (lang !== "ar") {
+          var edition = "en.sahih";
+          fetch("https://api.alquran.cloud/v1/search/" + encodeURIComponent(q) + "/all/" + edition)
             .then(function (r) {
               if (r.status === 404) return { data: { count: 0, matches: [] } };
               if (!r.ok) throw new Error("http " + r.status);
               return r.json();
+            })
+            .then(function (j) {
+              if (seq !== ayahSearchSeq) return;
+              if (!j || !j.data || !Array.isArray(j.data.matches)) throw new Error("bad payload");
+              renderAyahResults(j.data.matches, j.data.count, q);
+            })
+            .catch(function () {
+              if (seq !== ayahSearchSeq) return;
+              box.innerHTML = "";
+              document.getElementById("ayahSecH").classList.add("hidden");
+              renderAyahNote(T().ayahError);
             });
+          return;
         }
-        function fail() {
+        /* Arabic: search LOCALLY (see getQuranText). The API cannot match
+           Uthmani orthography, so "يحذر الاخرة" (Az-Zumar 39:9) returned
+           nothing there. Local search finds every verse containing ALL
+           query words first, then verses containing ANY word. */
+        getQuranText().then(function () {
+          if (seq !== ayahSearchSeq) return;
+          var hits = searchAyahsLocal(q);
+          renderAyahResults(hits, hits.length, q);
+        }).catch(function () {
           if (seq !== ayahSearchSeq) return;
           box.innerHTML = "";
           document.getElementById("ayahSecH").classList.add("hidden");
           renderAyahNote(T().ayahError);
-        }
-        if (words.length <= 1) {
-          fetchOne(q).then(function (j) {
-            if (seq !== ayahSearchSeq) return;
-            if (!j || !j.data || !Array.isArray(j.data.matches)) throw new Error("bad payload");
-            renderAyahResults(j.data.matches, j.data.count, q);
-          }).catch(fail);
-          return;
-        }
-        Promise.all(words.map(fetchOne)).then(function (results) {
-          if (seq !== ayahSearchSeq) return;
-          var byNum = {};
-          results.forEach(function (j) {
-            if (!j || !j.data || !Array.isArray(j.data.matches)) return;
-            j.data.matches.forEach(function (m) {
-              var key = m.number;
-              if (!byNum[key]) byNum[key] = { m: m, c: 0 };
-              byNum[key].c++;
-            });
-          });
-          var all = Object.keys(byNum).map(function (k) { return byNum[k]; });
-          var full = all.filter(function (x) { return x.c === words.length; }).sort(function (a, b) { return a.m.number - b.m.number; });
-          var part = all.filter(function (x) { return x.c < words.length; }).sort(function (a, b) { return (b.c - a.c) || (a.m.number - b.m.number); });
-          var combined = full.concat(part).map(function (x) { return x.m; });
-          renderAyahResults(combined, combined.length, q);
-        }).catch(fail);
+        });
       }
       function renderAyahResults(matches, total, q) {
         var t = T();
