@@ -488,6 +488,7 @@
           <span id="backLbl"></span>
         </button>
         <p class="title" id="topTitle"></p>
+        <button type="button" class="pillbtn" id="layoutToggleBtn" aria-label="Switch layout"></button>
         <div class="fontctl" role="group" aria-label="Verse font size">
           <button type="button" id="fontMinus" aria-label="Decrease verse font size">−</button>
           <button type="button" id="fontPlus" aria-label="Increase verse font size">+</button>
@@ -522,6 +523,7 @@
         <span class="mp-num" id="mpNum"></span>
         <button type="button" class="pillbtn" id="mpPrev"></button>
         <button type="button" class="pillbtn" id="mpNext"></button>
+        <button type="button" class="pillbtn" id="mpLayout"></button>
       </div>
       <div class="mp-row">
         <span class="page-jump"><input type="text" inputmode="numeric" enterkeyhint="go" id="mpJump" /><button type="button" class="pillbtn" id="mpGo"></button></span>
@@ -663,6 +665,8 @@
           linesNote: "تعذّر تحميل تخطيط الصفحة الدقيق، وتُعرض الآيات بالتدفق المعتاد.",
           layoutMushaf: "وضع المصحف",
           layoutNormal: "الوضع العادي",
+          goMushaf: "المصحف",
+          goNormal: "عادي",
           pageLayoutLbl: "طريقة عرض الصفحة",
           ayahWord: "الآية",
           settingsNote: "وضع الخلفية وحجم الخط يُحفظان على هاتفك، أما باقي اختيارات المظهر والتظليل فتسري على جلستك الحالية في هذه الصفحة."
@@ -790,6 +794,8 @@
           linesNote: "The exact page layout could not be loaded; verses are shown in the usual flow.",
           layoutMushaf: "Mushaf layout",
           layoutNormal: "Normal layout",
+          goMushaf: "Mushaf",
+          goNormal: "Normal",
           pageLayoutLbl: "Page display mode",
           ayahWord: "Ayah",
           settingsNote: "Your background choice and font size are saved on your phone; other appearance and highlight choices apply to your current session on this page."
@@ -2655,6 +2661,7 @@
             else setTimeout(appendChunk, 0);
           }
         })();
+        updateLayoutToggleBtns();
       }
 
       function bindSurahEvents() {
@@ -2802,6 +2809,25 @@
         pageLayout = m;
         try { localStorage.setItem("holyquran-page-layout", m); } catch (e) {}
         if (currentPage) renderPage();
+      }
+      /* ---------- زر الاختصار داخل كل سورة: يبدّل بين وضع المصحف والوضع العادي ---------- */
+      function updateLayoutToggleBtns() {
+        var t = T();
+        var inMushaf = !!currentPage;
+        var lbl = inMushaf ? t.goNormal : t.goMushaf;
+        var b1 = document.getElementById("layoutToggleBtn");
+        if (b1) b1.textContent = lbl;
+        var b2 = document.getElementById("mpLayout");
+        if (b2) b2.textContent = lbl;
+      }
+      function toggleSurahLayout() {
+        if (currentPage) {
+          var s = currentPage.ayahs && currentPage.ayahs.length ? currentPage.ayahs[0].surah : null;
+          if (s) openSurah(s, true);
+        } else if (current) {
+          var pg = current.ayahs && current.ayahs.length ? current.ayahs[0].page : null;
+          if (pg) openPage(pg, true);
+        }
       }
       /* ---------- السطور القصيرة في المصحف: تُوسَّط بدل مدّها ---------- */
       function shouldCenterMushafLine(natW, contW, gaps) {
@@ -3004,6 +3030,7 @@
         document.getElementById("mpIndex").addEventListener("click", function () { hideMushafPanel(); showIndex(true); });
         document.getElementById("mpPrev").addEventListener("click", function () { if (currentPage && currentPage.number > 1) { hideMushafPanel(); openPage(currentPage.number - 1, true); } });
         document.getElementById("mpNext").addEventListener("click", function () { if (currentPage && currentPage.number < 604) { hideMushafPanel(); openPage(currentPage.number + 1, true); } });
+        document.getElementById("mpLayout").addEventListener("click", function () { hideMushafPanel(); toggleSurahLayout(); });
         var go = function () {
           var inp = document.getElementById("mpJump");
           var err = document.getElementById("mpErr");
@@ -3518,6 +3545,7 @@
         })();
         applyMushafMode();
         fitMushafPage();
+        updateLayoutToggleBtns();
       }
 
       /* ---------- تظليل النص المحدَّد ---------- */
@@ -3646,6 +3674,7 @@
       settingsBtn2El.addEventListener("click", toggleSettings);
 
       document.getElementById("backBtn").addEventListener("click", function () { showIndex(true); });
+      document.getElementById("layoutToggleBtn").addEventListener("click", function () { toggleSurahLayout(); });
       bindMushafPanel();
       bindHlColorMenu();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitMushafPage(); });
