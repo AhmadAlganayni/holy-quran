@@ -2697,7 +2697,12 @@
             mushafJustSwiped = true;
             setTimeout(function () { mushafJustSwiped = false; }, 300);
             hideMushafPanel();
-            if (dx < 0) { if (currentPage && currentPage.number < 604) openPage(currentPage.number + 1, true); }
+            /* اتجاه التقليب يتبع اتجاه القراءة: في العربية (RTL) شدّ الصفحة
+               لليمين يجيب الصفحة التالية وشدّها للشمال يرجّع السابقة،
+               مثل المصحف المطبوع؛ وفي الإنجليزية (LTR) العكس. */
+            var rtl = lang === "ar";
+            var forward = rtl ? dx > 0 : dx < 0;
+            if (forward) { if (currentPage && currentPage.number < 604) openPage(currentPage.number + 1, true); }
             else { if (currentPage && currentPage.number > 1) openPage(currentPage.number - 1, true); }
           }
         }, { passive: true });
