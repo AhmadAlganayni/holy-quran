@@ -3252,6 +3252,9 @@
           if (!isMushafView() || mushafJustSwiped) return;
           var t = e.target;
           if (t && t.closest && t.closest(".qword, .ayah-end, button, a, input, select, textarea, .topbar")) return;
+          /* A tap on empty page area or the outer margin clears any
+             highlight too (this handler fields taps outside #surahBody). */
+          clearAllAyahHl();
           toggleMushafPanel();
         });
       }
@@ -3653,7 +3656,10 @@
         if (lineSel && lineSel.s === s && lineSel.a === a) { clearLineSel(); return; }
         clearLineSel();
         lineSel = { s: s, a: a };
-        document.querySelectorAll('.mushaf-line .qword[data-surah="' + s + '"][data-ayah="' + a + '"], .mushaf-line .ayah-end[data-surah="' + s + '"][data-ayah="' + a + '"]').forEach(function (el) { el.classList.add("selected"); });
+        /* Only the words take the selection tint: the ayah-end marker is
+           a distinct sign, and giving it .selected too lets its pale
+           30%-gold tint compete with (and wash out) the bright hl-* band. */
+        document.querySelectorAll('.mushaf-line .qword[data-surah="' + s + '"][data-ayah="' + a + '"]').forEach(function (el) { el.classList.add("selected"); });
         renderLineTools();
       }
       function clearLineSel() {
