@@ -2628,6 +2628,11 @@
         if (fit > fitMax) fit = fitMax;
         return fit;
       }
+      function mushafShrunkSize(curSize, overflow) {
+        if (curSize <= 0) return 0;
+        var next = curSize - (Math.max(0, overflow) + 8) / 30;
+        return next > 0 ? next : 0;
+      }
       function fitMushafPage() {
         if (!currentPage || pageLayout !== "mushaf") return;
         var page = document.getElementById("versesBox");
@@ -2658,6 +2663,16 @@
         if (maxW > 0 && curSize > 0) {
           var fit = mushafFitSize(curSize, cw, maxW, availH, settings.quranScale, allowance);
           if (fit > 0) page.style.setProperty("--mushaf-size", fit.toFixed(1) + "px");
+          for (var shrinkIter = 0; shrinkIter < 4; shrinkIter++) {
+            var rr = page.getBoundingClientRect();
+            var vhNow2 = window.innerHeight || document.documentElement.clientHeight || 0;
+            var overflow = (rr.top + rr.height) - vhNow2;
+            if (overflow <= 1) break;
+            var curFit = parseFloat(page.style.getPropertyValue("--mushaf-size")) || fit;
+            var nextFit = mushafShrunkSize(curFit, overflow);
+            if (nextFit <= 0 || nextFit >= curFit) break;
+            page.style.setProperty("--mushaf-size", nextFit.toFixed(1) + "px");
+          }
         }
         centerShortMushafLines();
       }
