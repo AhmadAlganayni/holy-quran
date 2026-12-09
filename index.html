@@ -2881,6 +2881,17 @@
             ln.words.push({ t: w.t, e: w.e, s: v.s, a: v.a, c: w.c || "" });
           });
         });
+        /* Golden Quran (whole Mushaf): a verse-end rosette that starts a line belongs at the end of the previous line, right after its verse's last word. This also repairs payloads cached before the normalize fix, so returning visitors see it without a re-fetch. */
+        lines.forEach(function (ln, i) {
+          if (i === 0 || ln.kind !== "words" || !ln.words.length) return;
+          var first = ln.words[0];
+          if (!first.e) return;
+          var prev = lines[i - 1];
+          if (!prev || prev.kind !== "words") return;
+          ln.words.shift();
+          prev.words.push(first);
+          if (!ln.words.length) ln.kind = "empty";
+        });
         payload.verses.forEach(function (v) {
           if (v.a !== 1) return;
           var firstLine = 16;
