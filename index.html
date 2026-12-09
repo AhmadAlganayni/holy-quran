@@ -2595,13 +2595,15 @@
         if (currentPage) renderPage();
       }
       /* ---------- السطور القصيرة في المصحف: تُوسَّط بدل مدّها ---------- */
-      function shouldCenterMushafLine(natW, contW) {
-        return natW > 0 && contW > 0 && natW < contW * 0.85;
+      function shouldCenterMushafLine(natW, contW, gaps) {
+        if (natW <= 0 || contW <= 0 || natW >= contW) return false;
+        var g = gaps > 0 ? gaps : 1;
+        return (contW - natW) / g > 10;
       }
       function centerShortMushafLines() {
         if (!currentPage || pageLayout !== "mushaf") return;
-        var page = document.querySelector("#versesBox .mushaf-page");
-        if (!page) return;
+        var page = document.getElementById("versesBox");
+        if (!page || !page.classList.contains("mushaf-page")) return;
         var cw = page.clientWidth;
         if (!cw) return;
         page.querySelectorAll(".mushaf-line:not(.centered):not(.surah-head):not(.basmala-line):not(.empty-line)").forEach(function (ln) {
@@ -2610,7 +2612,8 @@
           document.body.appendChild(probe);
           var w = probe.offsetWidth;
           probe.remove();
-          ln.classList.toggle("centered-short", shouldCenterMushafLine(w, cw));
+          var gaps = ln.querySelectorAll(".qword").length;
+          ln.classList.toggle("centered-short", shouldCenterMushafLine(w, cw, gaps));
         });
       }
 
