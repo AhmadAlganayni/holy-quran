@@ -168,10 +168,10 @@
       .mushaf-line.empty-line { min-height: 1em; }
       .mushaf-line .qword.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 0.25rem; }
       .mushaf-line .qword.playing, .mushaf-line .ayah-end.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-      .mushaf-line .qword.hl-yellow, .mushaf-line .ayah-end.hl-yellow { background: var(--hl-yellow); box-shadow: 0.22em 0 0 var(--hl-yellow), -0.22em 0 0 var(--hl-yellow); }
-      .mushaf-line .qword.hl-green, .mushaf-line .ayah-end.hl-green { background: var(--hl-green); box-shadow: 0.22em 0 0 var(--hl-green), -0.22em 0 0 var(--hl-green); }
-      .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); box-shadow: 0.22em 0 0 var(--hl-pink), -0.22em 0 0 var(--hl-pink); }
-      .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); box-shadow: 0.22em 0 0 var(--hl-blue), -0.22em 0 0 var(--hl-blue); }
+      .mushaf-line .qword.hl-yellow, .mushaf-line .ayah-end.hl-yellow { background: var(--hl-yellow); box-shadow: 0.4em 0 0 var(--hl-yellow), -0.4em 0 0 var(--hl-yellow); }
+      .mushaf-line .qword.hl-green, .mushaf-line .ayah-end.hl-green { background: var(--hl-green); box-shadow: 0.4em 0 0 var(--hl-green), -0.4em 0 0 var(--hl-green); }
+      .mushaf-line .qword.hl-pink, .mushaf-line .ayah-end.hl-pink { background: var(--hl-pink); box-shadow: 0.4em 0 0 var(--hl-pink), -0.4em 0 0 var(--hl-pink); }
+      .mushaf-line .qword.hl-blue, .mushaf-line .ayah-end.hl-blue { background: var(--hl-blue); box-shadow: 0.4em 0 0 var(--hl-blue), -0.4em 0 0 var(--hl-blue); }
       /* One continuous highlight for the whole ayah, not separate boxes
          per word: the shadow bridges the space between words, and the
          square ends read as a single highlighter stroke. */
@@ -2047,7 +2047,7 @@
             var list = [];
             (j.data.surahs || []).forEach(function (su) {
               (su.ayahs || []).forEach(function (a) {
-                list.push({ number: a.number, surah: su.number, numberInSurah: a.numberInSurah, text: a.text, norm: normForSearch(a.text) });
+                list.push({ number: a.number, surah: { number: su.number }, numberInSurah: a.numberInSurah, text: a.text, norm: normForSearch(a.text) });
               });
             });
             if (list.length < 6000) throw new Error("short quran text");
@@ -2197,9 +2197,13 @@
         if (!shown.length) { box.innerHTML = ""; renderAyahNote(t.ayahNoResults); return; }
         var h = "";
         shown.forEach(function (m) {
-          var meta = metaOf(m.surah.number);
+          /* Local results store surah as a number, API results as
+             {number}; accept both, or the render throws and the search
+             shows the generic error with 0 results. */
+          var sNum = (m.surah && typeof m.surah === "object") ? m.surah.number : m.surah;
+          var meta = metaOf(sNum);
           var ref = surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(m.numberInSurah);
-          h += '<li><button type="button" class="ayah-result" data-surah="' + m.surah.number + '" data-ayah="' + m.numberInSurah + '">' +
+          h += '<li><button type="button" class="ayah-result" data-surah="' + sNum + '" data-ayah="' + m.numberInSurah + '">' +
             '<span class="ayah-text' + (lang === "ar" ? " font-quran" : "") + '">' + highlightMatch(m.text, q) + '</span>' +
             '<span class="ayah-ref">' + esc(ref) + '</span></button></li>';
         });
