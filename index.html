@@ -2923,6 +2923,36 @@
             }
           }
         }
+        /* Grow the font to fill the page width (user request): enlarge in small
+           steps while the widest line still leaves a gap, but revert the step the
+           moment any verse line wraps to a second visual line — a wrap is what
+           orphans a word on its own line, so we never accept a grown size that
+           causes one. */
+        for (var growIter = 0; growIter < 8; growIter++) {
+          var curGrow = parseFloat(page.style.getPropertyValue("--mushaf-size")) || 0;
+          if (!curGrow) break;
+          var maxW2 = 0;
+          page.querySelectorAll(".mushaf-line:not(.empty-line)").forEach(function (ln) {
+            var probe = ln.cloneNode(true);
+            probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;display:inline-block;white-space:nowrap;text-align:center;width:auto;";
+            page.appendChild(probe);
+            var w = probe.offsetWidth;
+            probe.remove();
+            if (w > maxW2) maxW2 = w;
+          });
+          if (!maxW2 || maxW2 >= cw - 2) break;
+          var grown = Math.min(curGrow * (cw / maxW2), curGrow * 1.08);
+          if (!(grown > curGrow)) break;
+          page.style.setProperty("--mushaf-size", grown.toFixed(1) + "px");
+          var wrapped = false;
+          page.querySelectorAll(".mushaf-line:not(.surah-head):not(.basmala-line):not(.empty-line)").forEach(function (ln) {
+            if (ln.offsetHeight > grown * 3) wrapped = true;
+          });
+          if (wrapped || page.scrollHeight > page.clientHeight + 1) {
+            page.style.setProperty("--mushaf-size", curGrow.toFixed(1) + "px");
+            break;
+          }
+        }
         centerShortMushafLines();
       }
 
