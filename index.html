@@ -143,6 +143,9 @@
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
       .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: right; text-align-last: right; }
+      .mushaf-loading { display: none; text-align: center; color: var(--muted); padding: 2.5rem 0; font-size: 1rem; }
+      .mushaf-page.mushaf-font-pending .mushaf-loading { display: block; }
+      .mushaf-page.mushaf-font-pending .mushaf-line { visibility: hidden; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -163,7 +166,7 @@
       .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--mushaf-size) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
       .mushaf-line.surah-head::before { content: "۞"; margin-inline-end: 0.6rem; }
       .mushaf-line.surah-head::after { content: "۞"; margin-inline-start: 0.6rem; }
-      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--gold); font-size: calc(var(--mushaf-size) * 1.5); line-height: 2; }
+      .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 2; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
       .mushaf-line.empty-line { min-height: 1em; }
       .mushaf-line .qword.selected { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 0.25rem; }
       .mushaf-line .qword.playing, .mushaf-line .ayah-end.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
@@ -1145,7 +1148,190 @@
         "الروح": ["الروح: جبريل عليه السلام؛ وفي 56:89: الراحة والرحمة والسرور", "The Spirit — Gabriel; in 56:89: rest, mercy and joy"],
         "الريحان": ["الرزق الطيب، وقيل نبات طيب الرائحة", "Good provision; also said: fragrant plants"],
         "الضالون": ["المنحرفون عن طريق الهدى", "Those straying from the path of guidance"],
-        "المكذبون": ["المنكرون للبعث والجزاء", "The deniers of resurrection and recompense"]
+        "المكذبون": ["المنكرون للبعث والجزاء", "The deniers of resurrection and recompense"],
+        "النبا": ["الخبر العظيم", "the great news"],
+        "مهادا": ["فراشًا ممهدًا", "a levelled bed"],
+        "الفافا": ["ملتفة الأشجار كثيفة", "thickly clustered gardens"],
+        "ميقاتا": ["وقتًا محددًا معلومًا", "an appointed time"],
+        "الصور": ["القرن الذي يُنفخ فيه", "the Trumpet-horn"],
+        "سرابا": ["ما يتراءى كأنه ماء وليس بماء", "a mirage"],
+        "مرصادا": ["موضع رصد وترقّب", "a place of watch"],
+        "مابا": ["مرجعًا ومأوى", "a place of return"],
+        "حميما": ["ماءً شديد الحرارة", "scalding water"],
+        "غساقا": ["صديد أهل النار", "foul pus"],
+        "وفاقا": ["جزاءً موافقًا لأعمالهم", "a fitting requital"],
+        "دهاقا": ["كأسًا مملوءة مترعة", "a brimming cup"],
+        "الراجفه": ["النفخة الأولى التي ترجف الأرض", "the first quaking Blast"],
+        "الرادفه": ["النفخة الثانية", "the second Blast"],
+        "واجفه": ["خائفة مضطربة", "trembling with fear"],
+        "الحافره": ["الحالة الأولى، الرجوع أحياءً بعد الموت", "the first state, return to life"],
+        "نخره": ["بالية متفتتة", "decayed, crumbled"],
+        "زجره": ["صيحة واحدة", "a single cry"],
+        "الساهره": ["وجه الأرض الظاهر", "the open surface of the earth"],
+        "طوي": ["اسم الوادي المقدس", "the name of the holy valley"],
+        "نكال": ["عقوبة وعبرة", "an exemplary punishment"],
+        "سمكها": ["سقفها وارتفاعها", "its ceiling and height"],
+        "اغطش": ["أظلم", "made dark"],
+        "دحاها": ["بسطها ومهدها", "spread it out"],
+        "الطامه": ["القيامة التي تطغى على كل هول", "the Overwhelming Calamity"],
+        "مرساها": ["وقت وقوعها وقيامها", "its appointed time"],
+        "عبس": ["قطّب وجهه", "frowned"],
+        "تصدي": ["تلتفت إليه وتتعرض له", "gave him attention"],
+        "سفره": ["الملائكة الكتبة", "the scribing angels"],
+        "قتل": ["لُعن (دعاء عليه)", "'perish him' (an imprecation)"],
+        "قضبا": ["نباتًا رطبًا أخضر يُعلف للدواب", "fresh green fodder"],
+        "غلبا": ["حدائق كثيفة الأشجار", "luxuriant, dense gardens"],
+        "ابا": ["الكلأ والمرعى للبهائم", "herbage, pasture"],
+        "الصاخه": ["الصيحة التي تصمّ الآذان", "the deafening Blast"],
+        "مسفره": ["مضيئة مشرقة", "shining bright"],
+        "غبره": ["غبار وكدر", "dust and gloom"],
+        "قتره": ["ظلمة وسواد يغشى الوجوه", "darkness covering faces"],
+        "كورت": ["لُفّت وذهب ضوؤها", "wrapped up, its light gone"],
+        "انكدرت": ["تساقطت وذهب نورها", "fell and dimmed"],
+        "العشار": ["النوق الحوامل، أنفس أموال العرب", "pregnant camels"],
+        "سجرت": ["أُوقدت فصارت نارًا", "set ablaze"],
+        "الموءوده": ["البنت التي دُفنت حية", "the girl buried alive"],
+        "كشطت": ["نُزعت وكُشفت", "stripped away"],
+        "سعرت": ["أُوقدت وأُججت", "kindled"],
+        "ازلفت": ["قُرّبت", "brought near"],
+        "مكين": ["ذي مكانة رفيعة ثابتة", "firmly established in rank"],
+        "بضنين": ["بخيل يكتم الوحي", "withholding, stingy"],
+        "انفطرت": ["انشقت", "split open"],
+        "انتثرت": ["تساقطت وتفرقت", "scattered"],
+        "فجرت": ["فُجّرت وفاضت", "burst open"],
+        "بعثرت": ["قُلبت وأُخرج ما فيها", "overturned, emptied"],
+        "اساطير": ["خرافات وأكاذيب الأولين", "legends, fables"],
+        "ران": ["غطّى القلوب وطبع عليها من الذنوب", "rust covering the hearts"],
+        "صالوا": ["يدخلونها ويقاسون حرها", "they shall enter and endure it"],
+        "نضره": ["بهجة وحسن", "radiance, bloom"],
+        "يتغامزون": ["يغمز بعضهم بعضًا استهزاءً", "wink at one another in mockery"],
+        "فكهين": ["فرحين مستهزئين", "rejoicing, jesting"],
+        "اذنت": ["استمعت وأطاعت", "listened and obeyed"],
+        "حقت": ["حُقّ لها أن تستمع وتطيع", "it was rightful for it"],
+        "كادح": ["ساعٍ جاهد في عملك", "toiling, striving"],
+        "ثبورا": ["هلاكًا وعذابًا", "destruction"],
+        "يحور": ["يرجع إلى الله", "return"],
+        "الشفق": ["الحمرة في الأفق بعد الغروب", "the twilight redness"],
+        "وسق": ["جمع وضمّ", "gathered and encompassed"],
+        "اتسق": ["اكتمل وتمّ بدرًا", "became full"],
+        "طبقا": ["حالًا بعد حال", "stage after stage"],
+        "يوعون": ["يضمرون ويخفون في صدورهم", "conceal in their breasts"],
+        "ممنون": ["منقطع", "never cut off"],
+        "البروج": ["النجوم العظيمة ومنازلها", "the constellations"],
+        "الاخدود": ["الحفرة العظيمة في الأرض", "the great ditch"],
+        "نقموا": ["عابوا وأنكرا عليهم", "resented, found fault"],
+        "بطش": ["أخذ وقهر شديد", "a mighty seizure"],
+        "السرائر": ["الضمائر والخفايا", "hidden secrets"],
+        "الرجع": ["المطر الذي يرجع ويتكرر", "the returning rain"],
+        "الصدع": ["انشقاق الأرض بالنبات", "the splitting earth"],
+        "رويدا": ["قليلًا، مهلة يسيرة", "for a little while"],
+        "غثاء": ["نباتًا يابسًا هشيمًا", "dry stubble"],
+        "احوي": ["شديد الخضرة حتى اسودّ", "dark green, nearly black"],
+        "الشفع": ["الزوج", "the even"],
+        "الوتر": ["الفرد", "the odd"],
+        "حجر": ["عقل ولبّ", "intellect"],
+        "العماد": ["الأعمدة الطويلة", "lofty pillars"],
+        "جابوا": ["قطعوا ونحتوا الصخر", "carved the rock"],
+        "سوط": ["نصيبًا شديدًا من العذاب", "a scourge of punishment"],
+        "المرصاد": ["يرصد أعمالهم ويجازيهم", "lying in wait"],
+        "التراث": ["الميراث", "inheritance"],
+        "لما": ["جمعًا شديدًا لا يفرقون بين حلال وحرام", "devouring altogether"],
+        "جما": ["كثيرًا شديدًا", "abundant"],
+        "وثاقه": ["قيده ورباطه", "His binding"],
+        "حل": ["حالٌّ مقيم، حلال لك ما تصنع فيه", "resident, lawful"],
+        "كبد": ["مشقة وتعب وشدة", "toil and hardship"],
+        "النجدين": ["طريقي الخير والشر", "the two highways"],
+        "العقبه": ["الطريق الشاق الصعب إلى الخير", "the steep Ascent"],
+        "رقبه": ["عتق عبد", "freeing a slave"],
+        "مسغبه": ["مجاعة وجوع شديد", "famine"],
+        "مقربه": ["قرابة", "near kinship"],
+        "متربه": ["فقر شديد يلصق صاحبه بالتراب", "utter poverty"],
+        "الميمنه": ["أصحاب اليمين", "the people of the right"],
+        "المشامه": ["أصحاب الشمال", "the people of the left"],
+        "مؤصده": ["مغلقة مطبقة عليهم", "closed, locked upon them"],
+        "طحاها": ["بسطها ومهدها", "spread it out"],
+        "دساها": ["دفنها وأخفاها في المعاصي وأفسدها", "buried and corrupted it"],
+        "سقياها": ["شربها ونصيبها من الماء", "its share of water"],
+        "عقروها": ["قتلوها بقطع قوائمها", "hamstrung and killed her"],
+        "دمدم": ["أطبق عليهم العذاب ودمّرهم", "crushed them utterly"],
+        "شتي": ["مختلف ومتنوع", "diverse"],
+        "الحسني": ["الكلمة الحسنى وثوابها، أو الجنة", "the best (word/reward)"],
+        "تردي": ["سقط وهلك في النار", "fell and perished"],
+        "تلظي": ["تتوقد وتتلهب", "blazing"],
+        "سجي": ["سكن واشتد ظلامه وغطّى", "became still and dark"],
+        "قلي": ["أبغضك وتركك", "hated and forsook you"],
+        "عائلا": ["فقيرًا كثير العيال", "poor with dependents"],
+        "وزرك": ["حملك الثقيل", "your burden"],
+        "انقض": ["أثقل ظهرك", "weighed down your back"],
+        "فانصب": ["فاجتهد في العبادة", "strive in worship"],
+        "علق": ["دم جامد متعلق", "a clinging clot"],
+        "الرجعي": ["الرجوع إلى الله", "the return"],
+        "لنسفعا": ["لنأخذنّ بناصيته ونجرّه", "We shall seize by the forelock"],
+        "الناصيه": ["مقدمة الرأس", "the forelock"],
+        "ناديه": ["أهل مجلسه وعشيرته", "his council"],
+        "الزبانيه": ["ملائكة العذاب الغلاظ", "the angels of punishment"],
+        "منفكين": ["منتهين وتاركين ما هم عليه", "giving up"],
+        "قيمه": ["مستقيمة محكمة", "upright"],
+        "حنفاء": ["مائلين عن الشرك إلى التوحيد", "upright monotheists"],
+        "البريه": ["الخلق", "creatures"],
+        "اثقالها": ["ما في بطنها من الموتى والكنوز", "its burdens"],
+        "ذره": ["أصغر شيء", "the smallest mote"],
+        "العاديات": ["الخيل الجارية في الغزو", "the chargers"],
+        "ضبحا": ["صوت أنفاسها عند العدو", "panting"],
+        "الموريات": ["الخيل التي تقدح النار بحوافرها", "strikers of fire"],
+        "قدحا": ["إشعال النار بضرب الحوافر", "striking sparks"],
+        "المغيرات": ["الخيل المغيرة على العدو وقت الصبح", "the dawn raiders"],
+        "نقعا": ["غبارًا", "dust"],
+        "كنود": ["كفور جحود لنعم الله", "ungrateful"],
+        "المنفوش": ["المنتوف المفرّق", "fluffed, teased"],
+        "عمد": ["أعمدة", "columns"],
+        "عصف": ["ورق الزرع المتكسر", "chaff, stubble"],
+        "تبت": ["خسرت وهلكت", "perished"],
+        "جيدها": ["عنقها", "her neck"],
+        "مسد": ["ليف شديد الفتل", "palm fibre"],
+        "كفوا": ["نظيرًا ومثيلًا", "an equal, a match"],
+        "الفلق": ["الصبح إذا انفلق", "the daybreak"],
+        "ريب": ["شك", "doubt"],
+        "غشاوه": ["غطاء يمنعهم من إبصار الحق", "a covering"],
+        "السفهاء": ["ضعاف العقول الجاهلون", "fools"],
+        "يعمهون": ["يترددون في ضلالهم حيارى", "wandering blindly"],
+        "صم": ["لا يسمعون الحق", "deaf"],
+        "بكم": ["لا ينطقون به", "dumb"],
+        "عمي": ["لا يبصرونه", "blind"],
+        "صيب": ["مطر شديد", "a heavy downpour"],
+        "الصواعق": ["جمع صاعقة", "thunderbolts"],
+        "اندادا": ["شركاء وأمثال تُعبد من دون الله", "equals, rivals"],
+        "متشابها": ["متشابهًا في الشكل مختلفًا في الطعم", "similar in form"],
+        "بعوضه": ["البعوضة", "a gnat"],
+        "خليفه": ["من يخلف في الأرض ويعمرها", "a vicegerent"],
+        "قيما": ["مستقيمًا معتدلًا", "straight"],
+        "امدا": ["مدة وغاية", "a term"],
+        "شططا": ["قولًا مفرطًا في الكذب والباطل", "excessive falsehood"],
+        "تزاور": ["تميل وتتجاوز", "turns aside"],
+        "رقود": ["نيام", "asleep"],
+        "اغلالا": ["قيودًا وأطواقًا من حديد", "shackles"],
+        "مقمحون": ["رافعو رؤوسهم لا يستطيعون خفضها", "heads forced upright"],
+        "سدا": ["حاجزًا", "a barrier"],
+        "تطيرنا": ["تشاءمنا بكم", "we see you as a bad omen"],
+        "طائركم": ["شؤمكم معكم بسبب كفركم", "your ill omen is with you"],
+        "خامدون": ["موتى ساكنون كالنار الخامدة", "extinguished, dead"],
+        "نسلخ": ["ننزع ونفصل", "We strip off"],
+        "فلك": ["مدار ومسار", "an orbit"],
+        "المشحون": ["المملوء", "the laden (ship)"],
+        "صريخ": ["مغيث ينقذهم", "a helper"],
+        "يخصمون": ["يختصمون ويتجادلون", "disputing"],
+        "الاجداث": ["القبور", "the graves"],
+        "ينسلون": ["يسرعون خارجين", "hastening forth"],
+        "مرقدنا": ["قبورنا وموضع رقادنا", "our resting place"],
+        "فاكهون": ["فرحون متنعمون", "rejoicing"],
+        "امتازوا": ["تميزوا وانفصلوا عن المؤمنين", "separate yourselves"],
+        "جبلا": ["خلقًا كثيرًا وأمة عظيمة", "a great multitude"],
+        "لطمسنا": ["لأذهبنا أبصارهم", "We would have obliterated their sight"],
+        "لمسخناهم": ["لغيرنا خلقهم إلى صورة أخرى", "We would have transformed them"],
+        "ننكسه": ["نرده إلى الضعف بعد القوة", "We reverse him in creation"],
+        "خصيم": ["شديد الخصومة والجدال", "a keen disputant"],
+        "رميم": ["بالية متفتتة", "decayed"],
+        "ملكوت": ["الملك العظيم والسلطان", "the dominion"],
       };
       /* ---------- أسباب نزول آيات بعينها ----------
          تُذكر فقط حيث ثبتت برواية موثّقة في كتب أسباب النزول والتفسير،
@@ -2636,18 +2822,42 @@
         var next = curSize - (Math.max(0, overflow) + 8) / 30;
         return next > 0 ? next : 0;
       }
-      var mushafFontsLoaded = {};
+      var mushafFontPromises = {};
+      var mushafFontsReady = {};
+      var mushafFontsFailed = {};
+      /* QCF page fonts use private-use glyphs: painting them before the font arrives shows garbage, not fallback text. So a Mushaf page must never be painted with QCF glyphs until its font is ready. While it loads the lines stay hidden behind a loading note; if it fails we fall back to readable Uthmani text. In environments without FontFace (tests) the gate is skipped and glyphs render directly. */
+      function mushafFontGateApplies() {
+        try { return typeof FontFace !== "undefined" && !!(document.fonts && document.fonts.load); }
+        catch (e) { return false; }
+      }
+      function mushafFontIsReady(n) {
+        if (!n) return false;
+        if (mushafFontsReady[n]) return true;
+        try {
+          if (document.fonts && document.fonts.check("16px 'QCF-P" + n + "'")) { mushafFontsReady[n] = true; return true; }
+        } catch (e) {}
+        return false;
+      }
       function loadMushafPageFont(n) {
-        if (!n || mushafFontsLoaded[n]) return;
-        mushafFontsLoaded[n] = true;
+        if (!n) return Promise.resolve(false);
+        if (mushafFontPromises[n]) return mushafFontPromises[n];
+        if (mushafFontIsReady(n)) { mushafFontPromises[n] = Promise.resolve(true); return mushafFontPromises[n]; }
+        if (!mushafFontGateApplies()) { mushafFontsReady[n] = true; mushafFontPromises[n] = Promise.resolve(true); return mushafFontPromises[n]; }
+        var p;
         try {
           var fam = "QCF-P" + n;
           var ff = new FontFace(fam, "url('https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p" + n + ".woff2') format('woff2')");
-          ff.load().then(function (f) {
+          p = ff.load().then(function (f) {
             try { document.fonts.add(f); } catch (e) {}
-            if (currentPage && currentPage.number === n && pageLayout === "mushaf") { fitMushafPage(); centerShortMushafLines(); }
-          }).catch(function () {});
-        } catch (e) {}
+            mushafFontsReady[n] = true;
+            return true;
+          }).catch(function () { mushafFontsFailed[n] = true; return false; });
+        } catch (e) {
+          mushafFontsFailed[n] = true;
+          p = Promise.resolve(false);
+        }
+        mushafFontPromises[n] = p;
+        return p;
       }
       function mushafVisibleHeight() {
         try {
@@ -2660,7 +2870,24 @@
         var page = document.getElementById("versesBox");
         if (!page || !page.classList.contains("mushaf-page")) return;
         page.style.setProperty("--mushaf-font", "'QCF-P" + currentPage.number + "'");
-        loadMushafPageFont(currentPage.number);
+        var fnum = currentPage.number;
+        if (mushafFontGateApplies() && !mushafFontIsReady(fnum) && !mushafFontsFailed[fnum]) {
+          page.classList.add("mushaf-font-pending");
+          loadMushafPageFont(fnum).then(function (ok) {
+            if (!currentPage || currentPage.number !== fnum || pageLayout !== "mushaf") return;
+            var pg = document.getElementById("versesBox");
+            if (ok) {
+              if (pg) pg.classList.remove("mushaf-font-pending");
+              fitMushafPage(); centerShortMushafLines();
+            } else {
+              if (pg) pg.classList.remove("mushaf-font-pending");
+              renderPage();
+            }
+          });
+          return;
+        }
+        page.classList.remove("mushaf-font-pending");
+        loadMushafPageFont(fnum);
         var cw = page.clientWidth;
         if (!cw) return;
         var availH = 0;
@@ -2926,7 +3153,8 @@
       }
       function linesPageHtml(d, t, linesPayload) {
         var lines = buildPageLines(linesPayload);
-        var html = '<section class="card mushaf-sheet" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page">';
+        var useGlyph = !mushafFontsFailed[d.number];
+        var html = '<section class="card mushaf-sheet" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page"><p class="mushaf-loading" dir="rtl">' + esc(t.loading) + '</p>';
         lines.forEach(function (ln) {
           if (ln.kind === "surah-head") {
             var meta = metaOf(ln.surah);
@@ -2945,7 +3173,7 @@
               if (w.e) {
                 parts.push('<span class="ayah-end' + (extra ? " " + extra : "") + '" data-surah="' + w.s + '" data-ayah="' + w.a + '">' + esc(w.t) + "</span>");
               } else {
-                parts.push(lineWordHtml(w.t, w.s, w.a, extra, w.c));
+                parts.push(lineWordHtml(w.t, w.s, w.a, extra, useGlyph ? w.c : ""));
               }
             });
             html += '<div class="mushaf-line' + (ln.centered ? " centered" : "") + '" dir="rtl">' + parts.join(" ") + "</div>";
