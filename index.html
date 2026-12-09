@@ -141,7 +141,7 @@
       .pillbtn[disabled] { opacity: 0.45; cursor: default; }
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
-      .mushaf-line { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: justify; text-align-last: justify; text-justify: inter-character; } /* الكشيدة: مدّ الحروف بدل توسيع الفراغات بين الكلمات، مثل المصحف المطبوع */
+      .mushaf-line { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); font-family: "Amiri Quran", serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: justify; text-align-last: justify; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -158,6 +158,7 @@
       .mushaf-panel .mp-num { font-weight: 700; }
       .mushaf-panel .pillbtn.on { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
+      .mushaf-line.centered-short { text-align: center; text-align-last: center; } /* سطر قصير: يُوسَّط بفراغات طبيعية بدل مدّه للطرفين */
       .mushaf-line.surah-head { text-align: center; text-align-last: center; color: var(--gold); font-weight: 600; font-family: "Amiri Quran", serif; font-size: calc(var(--mushaf-size) * 1.2); line-height: 1.9; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--gold) 8%, transparent); padding: 0.35rem 0.75rem; margin: 0.35rem 0; }
       .mushaf-line.surah-head::before { content: "۞"; margin-inline-end: 0.6rem; }
       .mushaf-line.surah-head::after { content: "۞"; margin-inline-start: 0.6rem; }
@@ -2593,6 +2594,26 @@
         try { localStorage.setItem("holyquran-page-layout", m); } catch (e) {}
         if (currentPage) renderPage();
       }
+      /* ---------- السطور القصيرة في المصحف: تُوسَّط بدل مدّها ---------- */
+      function shouldCenterMushafLine(natW, contW) {
+        return natW > 0 && contW > 0 && natW < contW * 0.85;
+      }
+      function centerShortMushafLines() {
+        if (!currentPage || pageLayout !== "mushaf") return;
+        var page = document.querySelector("#versesBox .mushaf-page");
+        if (!page) return;
+        var cw = page.clientWidth;
+        if (!cw) return;
+        page.querySelectorAll(".mushaf-line:not(.centered):not(.surah-head):not(.basmala-line):not(.empty-line)").forEach(function (ln) {
+          var probe = ln.cloneNode(true);
+          probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;display:inline-block;white-space:nowrap;text-align:center;width:auto;";
+          document.body.appendChild(probe);
+          var w = probe.offsetWidth;
+          probe.remove();
+          ln.classList.toggle("centered-short", shouldCenterMushafLine(w, cw));
+        });
+      }
+
       /* ---------- وضع المصحف الغامر: لوحة منزلقة + سحب لتقليب الصفحات ---------- */
       var mushafPanelTimer = null;
       var mushafTouchX = null, mushafTouchY = null, mushafTouchDownAt = 0, mushafJustSwiped = false;
@@ -3109,6 +3130,7 @@
           }
         })();
         applyMushafMode();
+        centerShortMushafLines();
       }
 
       /* ---------- تظليل النص المحدَّد ---------- */
@@ -3239,6 +3261,12 @@
       document.getElementById("backBtn").addEventListener("click", function () { showIndex(true); });
       bindMushafPanel();
       bindHlColorMenu();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { centerShortMushafLines(); });
+      var mushafResizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (mushafResizeTimer) clearTimeout(mushafResizeTimer);
+        mushafResizeTimer = setTimeout(centerShortMushafLines, 200);
+      });
       document.getElementById("fontMinus").addEventListener("click", function () {
         settings.quranScale = Math.max(0.6, +(settings.quranScale - 0.1).toFixed(2));
         applyFontScaleThrottled();
