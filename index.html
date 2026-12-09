@@ -2664,7 +2664,9 @@
         try {
           var rectTop = page.getBoundingClientRect().top || 0;
           var vhNow = mushafVisibleHeight();
-          availH = vhNow - Math.max(0, rectTop);
+          /* Leave a bottom margin so the last line's descenders never sit flush with (or below) the viewport edge — the shrink loop's box measurements cannot see glyph ink extending below the line box. */
+          availH = vhNow - Math.max(0, rectTop) - 28;
+          if (availH < 0) availH = 0;
           if (availH > 0) { page.style.height = availH + "px"; page.style.minHeight = availH + "px"; }
         } catch (e) { availH = 0; }
         var allowance = 16;
@@ -2817,6 +2819,11 @@
             var ln = Number(w.line_number);
             if (!txt || !ln || ln < 1 || ln > 15) return null;
             words.push({ t: txt, l: ln, e: w.char_type_name === "end", c: w.code_v2 || "" });
+          }
+          /* Golden Quran (whole Mushaf): a verse-end rosette follows its verse's last word at once. When the API puts the rosette at the start of the next line because the verse ended at the end of a line, move it back to the end of that line, right after the last word. */
+          if (words.length >= 2) {
+            var lastW = words[words.length - 1], prevW = words[words.length - 2];
+            if (lastW.e && !prevW.e && lastW.l > prevW.l) lastW.l = prevW.l;
           }
           verses.push({ s: s, a: a, id: Number(v.id) || 0, words: words });
         }
