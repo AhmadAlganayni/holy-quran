@@ -2633,6 +2633,12 @@
         var next = curSize - (Math.max(0, overflow) + 8) / 30;
         return next > 0 ? next : 0;
       }
+      function mushafVisibleHeight() {
+        try {
+          if (window.visualViewport && window.visualViewport.height) return window.visualViewport.height;
+        } catch (e) {}
+        return window.innerHeight || document.documentElement.clientHeight || 0;
+      }
       function fitMushafPage() {
         if (!currentPage || pageLayout !== "mushaf") return;
         var page = document.getElementById("versesBox");
@@ -2642,9 +2648,9 @@
         var availH = 0;
         try {
           var rectTop = page.getBoundingClientRect().top || 0;
-          var vhNow = window.innerHeight || document.documentElement.clientHeight || 0;
+          var vhNow = mushafVisibleHeight();
           availH = vhNow - Math.max(0, rectTop);
-          if (availH > 0) page.style.minHeight = availH + "px";
+          if (availH > 0) { page.style.height = availH + "px"; page.style.minHeight = availH + "px"; }
         } catch (e) { availH = 0; }
         var allowance = 16;
         if (page.querySelector(".mushaf-line.surah-head")) allowance += 90;
@@ -2665,13 +2671,20 @@
           if (fit > 0) page.style.setProperty("--mushaf-size", fit.toFixed(1) + "px");
           for (var shrinkIter = 0; shrinkIter < 4; shrinkIter++) {
             var rr = page.getBoundingClientRect();
-            var vhNow2 = window.innerHeight || document.documentElement.clientHeight || 0;
-            var overflow = (rr.top + rr.height) - vhNow2;
-            if (overflow <= 1) break;
-            var curFit = parseFloat(page.style.getPropertyValue("--mushaf-size")) || fit;
-            var nextFit = mushafShrunkSize(curFit, overflow);
-            if (nextFit <= 0 || nextFit >= curFit) break;
-            page.style.setProperty("--mushaf-size", nextFit.toFixed(1) + "px");
+            var vhNow2 = mushafVisibleHeight();
+            var bottomOverflow = (rr.top + rr.height) - vhNow2;
+            var contentOverflow = page.scrollHeight - page.clientHeight;
+            if (bottomOverflow <= 1 && contentOverflow <= 1) break;
+            if (bottomOverflow > 1) {
+              var curH = parseFloat(page.style.height) || rr.height;
+              var newH = curH - bottomOverflow - 4;
+              if (newH > 0) { page.style.height = newH + "px"; page.style.minHeight = newH + "px"; }
+            }
+            if (contentOverflow > 1) {
+              var curFit = parseFloat(page.style.getPropertyValue("--mushaf-size")) || fit;
+              var nextFit = mushafShrunkSize(curFit, contentOverflow);
+              if (nextFit > 0 && nextFit < curFit) page.style.setProperty("--mushaf-size", nextFit.toFixed(1) + "px");
+            }
           }
         }
         centerShortMushafLines();
