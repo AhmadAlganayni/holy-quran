@@ -2622,7 +2622,7 @@
       function mushafFitSize(curSize, cw, maxW, vh, scale) {
         if (curSize <= 0 || cw <= 0 || maxW <= 0) return 0;
         var sizeW = curSize * (cw / maxW);
-        var sizeH = vh > 0 ? (vh * 0.96) / 30 : 0;
+        var sizeH = vh > 0 ? (vh * 0.90 - 48) / 30 : 0;
         var fitMax = sizeH > 0 ? Math.min(sizeW, sizeH) : sizeW;
         var fit = fitMax * scale;
         if (fit > fitMax) fit = fitMax;
