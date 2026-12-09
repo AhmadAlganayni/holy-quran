@@ -160,7 +160,7 @@
       .mushaf-panel .pillbtn.on { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.centered-short { text-align: center; text-align-last: center; } /* سطر قصير: يُوسَّط بفراغات طبيعية بدل مدّه للطرفين */
-      .mushaf-line.surah-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; text-align: center; color: var(--gold); font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 1.5; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 0.3rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 6%, transparent)); padding: 0.35rem 0.9rem; margin: 0.4rem 0; } /* عنوان السورة منسوخ من Golden Quran: شريط ذهبي ممتد بعرض الصفحة، زخرفة نباتية في الطرفين، وحجم ثابت (1.55rem) في كل السور */
+      .mushaf-line.surah-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; text-align: center; color: var(--gold); font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 2; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 0.3rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 6%, transparent)); padding: 0.6rem 0.9rem; margin: 0.4rem 0; } /* عنوان السورة منسوخ من Golden Quran: شريط ذهبي ممتد بعرض الصفحة، زخرفة نباتية في الطرفين، وحجم ثابت (1.55rem) في كل السور */
       .mushaf-line.surah-head::before { content: "❁"; font-size: 1.25rem; }
       .mushaf-line.surah-head::after { content: "❁"; font-size: 1.25rem; }
       .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 2; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
@@ -2889,7 +2889,7 @@
           if (availH > 0) { page.style.height = availH + "px"; page.style.minHeight = availH + "px"; }
         } catch (e) { availH = 0; }
         var allowance = 10;
-        if (page.querySelector(".mushaf-line.surah-head")) allowance += 50;
+        if (page.querySelector(".mushaf-line.surah-head")) allowance += 70;
         if (page.querySelector(".mushaf-line.basmala-line")) allowance += 40;
         var maxW = 0, curSize = 0;
         var first = page.querySelector(".mushaf-line:not(.surah-head):not(.basmala-line):not(.empty-line)");
