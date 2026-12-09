@@ -142,7 +142,7 @@
 
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
-      .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: 2; color: var(--quran-color); text-align: right; text-align-last: right; }
+      .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: 1.7; color: var(--quran-color); text-align: justify; text-align-last: justify; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
       /* ---- وضع المصحف الغامر: الصفحة تملأ الشاشة كلها ---- */
       body.mushaf-full #surahView { padding: 0 0.35rem; }
@@ -2830,7 +2830,7 @@
       function mushafFitSize(curSize, cw, maxW, availH, scale, allowance) {
         if (curSize <= 0 || cw <= 0 || maxW <= 0) return 0;
         var sizeW = curSize * (cw / maxW);
-        var sizeH = availH > 0 ? (availH - (allowance || 0)) / 30 : 0;
+        var sizeH = availH > 0 ? (availH - (allowance || 0)) / 25.5 : 0;
         var fitMax = sizeH > 0 ? Math.min(sizeW, sizeH) : sizeW;
         var fit = fitMax * scale;
         if (fit > fitMax) fit = fitMax;
@@ -2838,7 +2838,7 @@
       }
       function mushafShrunkSize(curSize, overflow) {
         if (curSize <= 0) return 0;
-        var next = curSize - (Math.max(0, overflow) + 8) / 30;
+        var next = curSize - (Math.max(0, overflow) + 8) / 25.5;
         return next > 0 ? next : 0;
       }
       var mushafFontPromises = {};
