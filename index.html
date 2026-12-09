@@ -2998,8 +2998,10 @@
              on every page, header or not. Subtracting the header/Basmala
              height (70/40px) from the verse-line budget made surah-start
              pages render 1-4px smaller (p187/p208/p600 on the live
-             check) — the last inconsistency. The flexbox layout spreads
-             the lines and the shrink loop below stays as a safety net. */
+             check). The loop below used to shrink the font when the
+             header/Basmala made the page overflow — that undid the
+             equalization (p208 still -3.8px live). It now grows the page
+             instead; the font never changes for vertical fit. */
           var fitH = availH > 0 ? availH / 25.5 : 0;
           var fit = fitH * (settings.quranScale || 1);
           if (fit > fitH) fit = fitH;
@@ -3030,22 +3032,19 @@
             if (!(shrunk < curWrap)) break;
             page.style.setProperty("--mushaf-size", shrunk.toFixed(1) + "px");
           }
-          for (var shrinkIter = 0; shrinkIter < 4; shrinkIter++) {
-            var rr = page.getBoundingClientRect();
-            var vhNow2 = mushafVisibleHeight();
-            var bottomOverflow = (rr.top + rr.height) - vhNow2;
+          /* Grow the page, never shrink the font: on surah-start pages
+             the header + Basmala make the content taller than the fixed
+             page height, and shrinking the font to fit was what kept
+             those pages 1-4px smaller. The font stays exactly
+             availH/25.5 on every page; the page grows taller instead and
+             the body scrolls a little to the last line. */
+          for (var growIter = 0; growIter < 4; growIter++) {
             var contentOverflow = page.scrollHeight - page.clientHeight;
-            if (bottomOverflow <= 1 && contentOverflow <= 1) break;
-            if (bottomOverflow > 1) {
-              var curH = parseFloat(page.style.height) || rr.height;
-              var newH = curH - bottomOverflow - 4;
-              if (newH > 0) { page.style.height = newH + "px"; page.style.minHeight = newH + "px"; }
-            }
-            if (contentOverflow > 1) {
-              var curFit = parseFloat(page.style.getPropertyValue("--mushaf-size")) || fit;
-              var nextFit = mushafShrunkSize(curFit, contentOverflow);
-              if (nextFit > 0 && nextFit < curFit) page.style.setProperty("--mushaf-size", nextFit.toFixed(1) + "px");
-            }
+            if (contentOverflow <= 1) break;
+            var curH = parseFloat(page.style.height) || page.getBoundingClientRect().height;
+            var newH = curH + contentOverflow + 4;
+            page.style.height = newH + "px";
+            page.style.minHeight = newH + "px";
           }
         }
         /* No per-page grow loop: growing the font per page is what made
