@@ -2839,7 +2839,8 @@
         if (!currentPage || pageLayout !== "mushaf") return;
         var page = document.getElementById("versesBox");
         if (!page || !page.classList.contains("mushaf-page")) return;
-        var cw = page.clientWidth;
+        var firstLn = page.querySelector(".mushaf-line");
+        var cw = firstLn ? firstLn.clientWidth : page.clientWidth;
         if (!cw) return;
         page.querySelectorAll(".mushaf-line:not(.centered):not(.surah-head):not(.basmala-line):not(.empty-line)").forEach(function (ln) {
           var probe = ln.cloneNode(true);
@@ -3406,13 +3407,12 @@
             if (firstLine === 2 && bi === 0 && lines[0] && lines[0].kind === "basmala") { lines.topHead = v.s; }
           }
         });
-        var lastWords = -1;
-        lines.forEach(function (ln, i) { if (ln.kind === "words") lastWords = i; });
-        lines.forEach(function (ln, i) {
-          if (ln.kind !== "words") return;
-          if (i === lastWords) ln.centered = true;
-          else if (lines[i + 1] && lines[i + 1].kind === "surah-head") ln.centered = true;
-        });
+        /* No unconditional centring of the last line or the line before a
+           surah header: in the printed Madani Mushaf those lines are
+           justified like the rest. centerShortMushafLines() decides per
+           line by the 50px gap rule, so a final line fills when its gap
+           is within the threshold and stays centred only when it is
+           extremely short. */
         return lines;
       }
       function lineWordHtml(tok, s, a, extra, glyph) {
