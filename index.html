@@ -2619,10 +2619,10 @@
       }
 
       /* ---------- خط المصحف يلائم الصفحة: يكبّر لحد ما يملا العرض والطول ---------- */
-      function mushafFitSize(curSize, cw, maxW, vh, scale) {
+      function mushafFitSize(curSize, cw, maxW, availH, scale, allowance) {
         if (curSize <= 0 || cw <= 0 || maxW <= 0) return 0;
         var sizeW = curSize * (cw / maxW);
-        var sizeH = vh > 0 ? (vh * 0.90 - 48) / 30 : 0;
+        var sizeH = availH > 0 ? (availH - (allowance || 0)) / 30 : 0;
         var fitMax = sizeH > 0 ? Math.min(sizeW, sizeH) : sizeW;
         var fit = fitMax * scale;
         if (fit > fitMax) fit = fitMax;
@@ -2634,6 +2634,16 @@
         if (!page || !page.classList.contains("mushaf-page")) return;
         var cw = page.clientWidth;
         if (!cw) return;
+        var availH = 0;
+        try {
+          var rectTop = page.getBoundingClientRect().top || 0;
+          var vhNow = window.innerHeight || document.documentElement.clientHeight || 0;
+          availH = vhNow - Math.max(0, rectTop);
+          if (availH > 0) page.style.minHeight = availH + "px";
+        } catch (e) { availH = 0; }
+        var allowance = 16;
+        if (page.querySelector(".mushaf-line.surah-head")) allowance += 90;
+        if (page.querySelector(".mushaf-line.basmala-line")) allowance += 95;
         var maxW = 0, curSize = 0;
         var first = page.querySelector(".mushaf-line:not(.surah-head):not(.basmala-line):not(.empty-line)");
         if (first) { try { curSize = parseFloat(window.getComputedStyle(first).fontSize) || 0; } catch (e) { curSize = 0; } }
@@ -2646,8 +2656,7 @@
           if (w > maxW) maxW = w;
         });
         if (maxW > 0 && curSize > 0) {
-          var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-          var fit = mushafFitSize(curSize, cw, maxW, vh, settings.quranScale);
+          var fit = mushafFitSize(curSize, cw, maxW, availH, settings.quranScale, allowance);
           if (fit > 0) page.style.setProperty("--mushaf-size", fit.toFixed(1) + "px");
         }
         centerShortMushafLines();
