@@ -908,6 +908,13 @@
       var memPlan = null;          // {s, per, done:[dayIndex]} محفوظ في localStorage
       try { var _rp = lsGet("holyquran-resume"); if (_rp) { var _rpo = JSON.parse(_rp); if (_rpo && _rpo.s >= 1 && _rpo.s <= 114 && _rpo.a >= 1) resumePoint = _rpo; } } catch (e) { resumePoint = null; }
       try { var _mp = lsGet("holyquran-plan"); if (_mp) { var _mpo = JSON.parse(_mp); if (_mpo && _mpo.s >= 1 && _mpo.s <= 114 && _mpo.per >= 1 && _mpo.per <= 20 && Array.isArray(_mpo.done)) memPlan = _mpo; } } catch (e) { memPlan = null; }
+      var lastPlace = null;      // {v:'page'|'surah'|'index', n, y} — آخر مكان وصلت له، يُحفظ تلقائيًا عند كل تنقّل حتى بعد إغلاق التطبيق
+      var pendingRestoreY = null;
+      try { var _lp = lsGet("holyquran-last-place"); if (_lp) { var _lpo = JSON.parse(_lp); if (_lpo && (_lpo.v === "page" || _lpo.v === "surah" || _lpo.v === "index")) lastPlace = _lpo; } } catch (e) { lastPlace = null; }
+      function saveLastPlace(v, n, y) {
+        lastPlace = { v: v, n: n || 0, y: y || 0 };
+        try { lsSet("holyquran-last-place", JSON.stringify(lastPlace)); } catch (e) {}
+      }
       var statusFilter = null;      // تصفية الفهرس بعلامة
       var filter = "all";
       var ayahHl = {};              // "surah:ayah" -> لون تعليم الآية كاملة
@@ -2603,6 +2610,7 @@
       }
       function showIndex(push) {
         stopAudio();
+        saveLastPlace("index", 0, 0);
         current = null;
         requestedN = null;
         currentPage = null;
@@ -2619,6 +2627,7 @@
       function openSurah(n, push) {
         stopAudio();
         requestedN = n;
+        saveLastPlace("surah", n, 0);
         currentPage = null;
         applyMushafMode();
         requestedPage = null;
@@ -2780,6 +2789,9 @@
           if (ci < ayahHtmls.length) {
             if (window.requestAnimationFrame) requestAnimationFrame(appendChunk);
             else setTimeout(appendChunk, 0);
+          } else if (pendingRestoreY !== null) {
+            var _ry = pendingRestoreY; pendingRestoreY = null;
+            setTimeout(function () { if (current && current.meta.n === n) window.scrollTo(0, _ry); }, 80);
           }
         })();
         updateLayoutToggleBtns();
@@ -4057,6 +4069,7 @@
       function openPage(n, push) {
         stopAudio();
         requestedPage = n;
+        saveLastPlace("page", n, 0);
         pageLayout = "mushaf";
         try { localStorage.setItem("holyquran-page-layout", "mushaf"); } catch (e) {}
         current = null; requestedN = null;
@@ -4408,6 +4421,25 @@
         }
       });
 
+      /* ---------- تتبّع موضع التمرير داخل السورة (للعودة إلى نفس المكان) ---------- */
+      var _lpScrollT = null;
+      window.addEventListener("scroll", function () {
+        if (!lastPlace || (lastPlace.v !== "surah" && lastPlace.v !== "page")) return;
+        if (!current && !currentPage) return;
+        if (_lpScrollT) return;
+        _lpScrollT = setTimeout(function () {
+          _lpScrollT = null;
+          lastPlace.y = window.scrollY || 0;
+          try { lsSet("holyquran-last-place", JSON.stringify(lastPlace)); } catch (e) {}
+        }, 400);
+      }, { passive: true });
+      window.addEventListener("pagehide", function () {
+        if (lastPlace && (current || currentPage)) {
+          lastPlace.y = window.scrollY || 0;
+          try { lsSet("holyquran-last-place", JSON.stringify(lastPlace)); } catch (e) {}
+        }
+      });
+
       /* ---------- بدء التشغيل ---------- */
       applySettings();
       applyStaticStrings();
@@ -4428,6 +4460,11 @@
           var numP = Number(initialP[1]);
           if (numP >= 1 && numP <= 604) openPage(numP, false);
         }
+      }
+      /* ---------- العودة تلقائيًا إلى آخر مكان (صفحة أو سورة) عند فتح التطبيق ---------- */
+      if (!initial && !initialP && lastPlace) {
+        if (lastPlace.v === "page" && lastPlace.n >= 1 && lastPlace.n <= 604) openPage(lastPlace.n, false);
+        else if (lastPlace.v === "surah" && lastPlace.n >= 1 && lastPlace.n <= 114) { pendingRestoreY = lastPlace.y || 0; openSurah(lastPlace.n, false); }
       }
     </script>
   </body>
