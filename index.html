@@ -356,6 +356,11 @@
       .sheet-panel .sh-body-en { margin: 0.5rem 0 0; line-height: 1.8; font-size: 0.95rem; color: var(--dim); direction: ltr; text-align: left; font-family: Georgia, "Times New Roman", serif; }
       .sheet-panel .sh-src { margin: 0.9rem 0 0; font-size: 0.78rem; line-height: 1.8; color: var(--dim); border-top: 1px solid var(--border); padding-top: 0.6rem; }
       .sheet-panel .sh-close { display: block; width: 100%; margin-top: 1rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); border: 0; padding: 0.6rem 1rem; font-weight: 600; font-size: 1rem; min-height: 2.75rem; }
+      .share-card-img { width: 100%; max-width: 26rem; margin: 0.8rem auto 0; display: block; border-radius: 0.75rem; box-shadow: 0 8px 28px rgba(0,0,0,0.35); }
+      .share-actions { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+      .share-act { flex: 1; min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); font-weight: 600; font-size: 1rem; padding: 0.5rem 1rem; }
+      .share-act.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .share-note { font-size: 0.85rem; color: var(--dim); text-align: center; margin: 0.7rem 0 0; line-height: 1.7; }
       /* ---------- لوحة التخصيص ---------- */
       .settings { background: var(--surface); border: 1px solid var(--border); border-radius: 1.5rem; padding: 1.1rem 1.25rem 1.25rem; margin-top: 1rem; }
       .settings h2 { margin: 0; font-size: 1.05rem; color: var(--accent-ink); display: flex; align-items: center; gap: 0.5rem; }
@@ -659,6 +664,14 @@
           noAyahSabab: "لم يثبت لهذه الآية بعينها سبب نزول خاص برواية موثّقة؛ نزلت ضمن سياق سورتها، وسبب نزول السورة — حيث ثبت — مذكور في بطاقتها أعلى الصفحة.",
           sababSrc: "من كتب أسباب النزول والتفسير الموثّقة (كالواحدي والسيوطي)، ولا يُذكر السبب إلا حيث ثبتت روايته.",
           close: "إغلاق",
+          shareBtn: function (n) { return "مشاركة الآية " + n + " كبطاقة صورة"; },
+          shareCardT: "بطاقة الآية",
+          cardLoading: "جارٍ تجهيز بطاقة الآية…",
+          shareNow: "مشاركة",
+          downloadImg: "تنزيل الصورة",
+          shareNoFile: "المشاركة المباشرة غير مدعومة في هذا المتصفح — نزّل الصورة وشاركها بنفسك.",
+          shareFail: "تعذّرت مشاركة الصورة، جرّب تنزيلها.",
+          shareNoText: "تعذّر جلب نصّ الآية الآن.",
           modeSurahs: "السور",
           modePages: "الأجزاء",
           modeSwitchLbl: "عرض السور أو الصفحات",
@@ -789,6 +802,14 @@
           noAyahSabab: "No specific occasion of revelation is reliably documented for this particular verse; it was revealed within the context of its surah, whose own occasion — where established — is given in its card at the top of the page.",
           sababSrc: "From the documented books of asbab al-nuzul and tafsir (such as al-Wahidi and as-Suyuti); an occasion is stated only where its report is established.",
           close: "Close",
+          shareBtn: function (n) { return "Share verse " + n + " as an image card"; },
+          shareCardT: "Verse card",
+          cardLoading: "Preparing the verse card…",
+          shareNow: "Share",
+          downloadImg: "Download image",
+          shareNoFile: "Direct sharing isn't supported in this browser — download the image and share it yourself.",
+          shareFail: "Sharing failed — try downloading the image instead.",
+          shareNoText: "Could not load the verse text now.",
           modeSurahs: "Surahs",
           modePages: "Parts",
           modeSwitchLbl: "Show surahs or pages",
@@ -870,6 +891,7 @@
         eyeSm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
         gear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>',
         pen: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+        share: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>',
         bookmark: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
         bookmarkFill: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
         palette: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10a2.5 2.5 0 0 0 2.5-2.5c0-.6-.24-1.2-.65-1.65-.4-.45-.6-1-.6-1.6A2.5 2.5 0 0 1 15.8 13H17a5 5 0 0 0 5-5c0-4.4-4.5-6-10-6Z"/></svg>'
@@ -2733,6 +2755,8 @@
             '<button type="button" class="tool-more" data-asbab="' + a.numberInSurah + '" aria-label="' + esc(t.asbabBtn(a.numberInSurah)) + '">' + ICO.scroll + "</button>" +
             '<button type="button" data-mark="' + a.numberInSurah + '" class="tool-more' + (hl ? " marked" : "") + '" aria-label="' + esc(t.markBtn(a.numberInSurah)) + '">' + ICO.pen + "</button>" +
             '<button type="button" data-resume="' + a.numberInSurah + '" class="tool-more' + (isRes ? " on" : "") + '" aria-label="' + esc(t.resumeBtn) + '">' + (isRes ? ICO.bookmarkFill : ICO.bookmark) + "</button>" +
+            '<button type="button" data-share="' + a.numberInSurah + '" class="tool-more" aria-label="' + esc(t.shareBtn(a.numberInSurah)) + '">' + ICO.share + "</button>" +
+            '<button type="button" data-share="' + a.numberInSurah + '" class="tool-more" aria-label="' + esc(t.shareBtn(a.numberInSurah)) + '">' + ICO.share + "</button>" +
             "</span>" +
             (lang === "en" && a.trans ? '<span class="trans-text"><span class="tn">' + a.numberInSurah + ".</span> " + esc(a.trans) + "</span>" : "") +
             " </span>";
@@ -2766,7 +2790,7 @@
         if (!surahBody._delegated) {
           surahBody._delegated = true;
           surahBody.addEventListener("click", function (e) {
-            var b = e.target.closest ? e.target.closest("[data-play],[data-tafsir],[data-asbab],[data-mark],[data-resume],[data-goto],[data-layout]") : null;
+            var b = e.target.closest ? e.target.closest("[data-play],[data-tafsir],[data-asbab],[data-mark],[data-resume],[data-share],[data-goto],[data-layout]") : null;
             if (!b || !surahBody.contains(b)) {
               var sheet = document.getElementById("wordSheet");
               if (sheet && !sheet.classList.contains("hidden")) return;
@@ -2814,6 +2838,7 @@
             if (b.hasAttribute("data-play")) { if (sNum) playAyah(sNum, an0); return; }
             if (b.hasAttribute("data-tafsir")) { if (sNum) showTafsir(sNum, an0); return; }
             if (b.hasAttribute("data-asbab")) { if (sNum) showAyahSabab(sNum, an0); return; }
+            if (b.hasAttribute("data-share")) { if (sNum) shareAyahCard(sNum, Number(b.getAttribute("data-share"))); return; }
             if (b.hasAttribute("data-goto")) { var el = document.getElementById("ayah-" + b.getAttribute("data-goto")); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); flashAyah(el); } return; }
             if (b.hasAttribute("data-resume")) { if ((!current && !currentPage) || !sNum) return; setResume(sNum, Number(b.getAttribute("data-resume"))); return; }
             if (b.hasAttribute("data-mark")) {
@@ -3705,6 +3730,7 @@
           '<button type="button" data-lt="asbab" aria-label="' + esc(t.asbabBtn(lineSel.a)) + '">' + ICO.scroll + "</button>" +
           '<button type="button" data-lt="mark" class="' + (hl ? "marked" : "") + '" aria-label="' + esc(t.markBtn(lineSel.a)) + '">' + ICO.pen + "</button>" +
           '<button type="button" data-lt="resume" class="' + (isRes ? "marked" : "") + '" aria-label="' + esc(t.resumeBtn) + '">' + (isRes ? ICO.bookmarkFill : ICO.bookmark) + "</button>" +
+          '<button type="button" data-lt="share" aria-label="' + esc(t.shareBtn(lineSel.a)) + '">' + ICO.share + "</button>" +
           '<button type="button" data-lt="close" class="clear-hl" aria-label="' + esc(t.close) + '">' + esc(t.close) + "</button>";
         lt.querySelectorAll("[data-lt]").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -3720,6 +3746,7 @@
                opens the colour menu instead. */
             else if (k === "mark") { if (hlLongFired) { hlLongFired = false; } else toggleAyahMark(s, a); }
             else if (k === "resume") setResume(s, a);
+            else if (k === "share") shareAyahCard(s, a);
             else if (k === "close") clearLineSel();
           });
           if (b.getAttribute("data-lt") === "mark") {
@@ -3733,6 +3760,196 @@
           }
         });
         lt.classList.remove("hidden");
+      }
+      /* ---------- مشاركة الآية كبطاقة صورة ----------
+         البطاقة: خلفية سوداء مخضرّة داكنة مثل Golden Quran، إطار ذهبي
+         مزدوج، اسم السورة بالأعلى، نص الآية بخط المصحف (Amiri Quran)،
+         ورقم الآية داخل دائرة ذهبية مزخرفة في نهاية النص، ثم سطر
+         «سورة … • الآية …» في الأسفل. تُشارَك كملف PNG عبر Web Share
+         (أندرويد/آيفون) أو تُنزَّل عند عدم دعم المشاركة المباشرة. */
+      var CARD_W = 1080, CARD_H = 1350;
+      var lastCardUrl = null;
+      function getAyahUthmani(s, a) {
+        var f = findAyah(s, a);
+        if (!f || !f.text) return "";
+        return stripBasmala(String(f.text), s, a).replace(/\s+/g, " ").trim();
+      }
+      /* Pure: wrap words into lines that fit maxW. measure(word) -> px. */
+      function wrapCardLines(words, maxW, measure) {
+        var lines = [], cur = "";
+        words.forEach(function (w) {
+          var trial = cur ? cur + " " + w : w;
+          if (measure(trial) <= maxW || !cur) cur = trial;
+          else { lines.push(cur); cur = w; }
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+      /* Pure: largest font size (stepping down from startSize) whose wrapped
+         text block fits maxH at line-height 1.9. measureAt(word, size) -> px. */
+      function fitCardText(text, maxW, maxH, startSize, minSize, measureAt) {
+        var words = String(text).split(" ").filter(function (w) { return !!w; });
+        var size = startSize;
+        while (size > minSize) {
+          var lines = wrapCardLines(words, maxW, function (w) { return measureAt(w, size); });
+          if (lines.length * size * 1.9 <= maxH) return { size: size, lines: lines };
+          size -= 4;
+        }
+        return { size: minSize, lines: wrapCardLines(words, maxW, function (w) { return measureAt(w, minSize); }) };
+      }
+      /* Pure: the card grows taller when the text block outgrows its zone,
+         instead of shrinking the text past readable. */
+      function cardHeightFor(blockH, zoneH) {
+        return blockH > zoneH ? CARD_H + (blockH - zoneH) + 40 : CARD_H;
+      }
+      /* Pure: where the decorated ayah-number circle goes. RTL text ends at
+         the LEFT edge of the last line: if it fits there, inline; else centred
+         on its own line below the text. */
+      function cardMarkerPos(lastLineW, cx, margin, gap, d) {
+        var leftEdge = cx - lastLineW / 2;
+        if (leftEdge - gap - d >= margin) return { x: leftEdge - gap - d / 2, inline: true };
+        return { x: cx, inline: false };
+      }
+      function drawCardMarker(ctx, x, y, d, label) {
+        ctx.save();
+        ctx.strokeStyle = "#C9A227"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y, d / 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(201,162,39,0.55)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, d / 2 - 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#D8B45A"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "700 " + Math.round(d * 0.52) + 'px "Amiri Quran", serif';
+        ctx.fillText(label, x, y + 2);
+        ctx.restore();
+      }
+      function drawAyahCard(s, a) {
+        var text = getAyahUthmani(s, a);
+        if (!text) return null;
+        var cv = document.createElement("canvas");
+        cv.width = CARD_W; cv.height = CARD_H;
+        var ctx = cv.getContext && cv.getContext("2d");
+        if (!ctx) return null;
+        var W = CARD_W, cx = W / 2;
+        var GOLD = "#C9A227", GOLD_SOFT = "#D8B45A", CREAM = "#F3EAD3";
+        /* Measure first: a very long ayah outgrows the fixed zone, so the
+           card grows taller instead of shrinking the text past readable. */
+        var maxW = W - 220, zoneTop = 300, zoneH = 760;
+        var fit = fitCardText(text, maxW, zoneH, 78, 44, function (w, size) {
+          ctx.font = size + 'px "Amiri Quran", serif';
+          return ctx.measureText(w).width;
+        });
+        var size = fit.size, lines = fit.lines, lh = size * 1.9;
+        var blockH = lines.length * lh;
+        var H = cardHeightFor(blockH, zoneH);
+        if (H !== CARD_H) { cv.height = H; ctx = cv.getContext("2d"); if (!ctx) return null; }
+        var startY = blockH <= zoneH ? zoneTop + (zoneH - blockH) / 2 + size * 0.85 : zoneTop + size * 0.85;
+        /* background: near-black green with a soft radial glow */
+        ctx.fillStyle = "#0A140E"; ctx.fillRect(0, 0, W, H);
+        var g = ctx.createRadialGradient(cx, H * 0.42, 60, cx, H * 0.42, 720);
+        g.addColorStop(0, "#152B1D"); g.addColorStop(1, "#070D09");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        /* gold double frame */
+        ctx.strokeStyle = GOLD; ctx.lineWidth = 3;
+        ctx.strokeRect(34, 34, W - 68, H - 68);
+        ctx.strokeStyle = "rgba(201,162,39,0.55)"; ctx.lineWidth = 1;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+        /* corner diamonds on the outer frame */
+        ctx.fillStyle = GOLD;
+        [[34, 34], [W - 34, 34], [34, H - 34], [W - 34, H - 34]].forEach(function (p) {
+          ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+        });
+        /* surah name, flanked by rosettes */
+        var sName = "سورة " + metaOf(s).name;
+        ctx.fillStyle = GOLD_SOFT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        try { ctx.direction = "rtl"; } catch (e) {}
+        ctx.font = '700 54px "Amiri Quran", serif';
+        var nameW = ctx.measureText(sName).width;
+        ctx.fillText(sName, cx, 128);
+        ctx.font = '400 40px "Amiri Quran", serif';
+        ctx.fillText("❁", cx - nameW / 2 - 46, 128);
+        ctx.fillText("❁", cx + nameW / 2 + 46, 128);
+        /* divider with a centre diamond */
+        ctx.strokeStyle = "rgba(201,162,39,0.7)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(150, 190); ctx.lineTo(cx - 30, 190); ctx.moveTo(cx + 30, 190); ctx.lineTo(W - 150, 190); ctx.stroke();
+        ctx.fillStyle = GOLD;
+        ctx.save(); ctx.translate(cx, 190); ctx.rotate(Math.PI / 4); ctx.fillRect(-8, -8, 16, 16); ctx.restore();
+        /* ayah text, centred in its zone (top-aligned when the card grew) */
+        ctx.fillStyle = CREAM; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+        lines.forEach(function (ln, i) {
+          ctx.font = size + 'px "Amiri Quran", serif';
+          ctx.fillText(ln, cx, startY + i * lh);
+        });
+        /* decorated ayah number: gold ring at the end of the last line */
+        var lastW = ctx.measureText(lines[lines.length - 1]).width;
+        var d = Math.min(96, size * 1.25);
+        var mp = cardMarkerPos(lastW, cx, 110, 26, d);
+        var lastBaseline = startY + (lines.length - 1) * lh;
+        var my = mp.inline ? (lastBaseline - size * 0.28) : (startY + blockH + 70);
+        drawCardMarker(ctx, mp.x, my, d, arDigits(a));
+        /* footer: surah + ayah */
+        ctx.font = '600 40px "Amiri Quran", serif';
+        ctx.fillStyle = "rgba(216,180,90,0.9)";
+        ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+        ctx.fillText(sName + "  •  الآية " + arDigits(a), cx, H - 128);
+        return cv;
+      }
+      function shareAyahCard(s, a) {
+        var t = T();
+        var text = getAyahUthmani(s, a);
+        if (!text) { openSheet('<p class="sh-body">' + esc(t.shareNoText) + "</p>"); return; }
+        clearLineSel();
+        openSheet('<p class="sh-kicker">' + esc(t.shareCardT) + "</p>" + '<p class="sh-body">' + esc(t.cardLoading) + "</p>");
+        var done = false;
+        function finish() {
+          if (done) return; done = true;
+          var cv = null;
+          try { cv = drawAyahCard(s, a); } catch (e) { cv = null; }
+          if (!cv || !cv.toBlob) { openSheet('<p class="sh-body">' + esc(t.shareFail) + "</p>"); return; }
+          cv.toBlob(function (blob) {
+            if (!blob) { openSheet('<p class="sh-body">' + esc(t.shareFail) + "</p>"); return; }
+            if (lastCardUrl) { try { URL.revokeObjectURL(lastCardUrl); } catch (e) {} }
+            lastCardUrl = URL.createObjectURL(blob);
+            var file = null;
+            try { file = new File([blob], "quran-" + s + "-" + a + ".png", { type: "image/png" }); } catch (e) { file = null; }
+            var canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+            var ref = "سورة " + metaOf(s).name + " • الآية " + arDigits(a);
+            var html = '<p class="sh-kicker">' + esc(t.shareCardT) + "</p>" +
+              '<p class="sh-ref">' + esc(ref) + "</p>" +
+              '<img class="share-card-img" src="' + lastCardUrl + '" alt="' + esc(ref) + '">' +
+              '<div class="share-actions">' +
+              (canShare ? '<button type="button" class="share-act primary" id="shareCardBtn">' + esc(t.shareNow) + "</button>" : "") +
+              '<button type="button" class="share-act" id="dlCardBtn">' + esc(t.downloadImg) + "</button></div>" +
+              (canShare ? "" : '<p class="share-note">' + esc(t.shareNoFile) + "</p>");
+            openSheet(html);
+            var sb = document.getElementById("shareCardBtn");
+            if (sb) sb.addEventListener("click", function () {
+              if (!navigator.share || !file) return;
+              navigator.share({ files: [file], title: ref, text: ref }).catch(function (err) {
+                if (err && err.name === "AbortError") return;
+                if (!document.getElementById("shareCardNote")) {
+                  var p = document.createElement("p");
+                  p.className = "share-note"; p.id = "shareCardNote"; p.textContent = t.shareFail;
+                  var acts = document.querySelector(".share-actions");
+                  if (acts && acts.parentNode) acts.parentNode.insertBefore(p, acts.nextSibling);
+                }
+              });
+            });
+            var db = document.getElementById("dlCardBtn");
+            if (db) db.addEventListener("click", function () {
+              var link = document.createElement("a");
+              link.href = lastCardUrl; link.download = "quran-" + s + "-" + a + ".png";
+              document.body.appendChild(link); link.click(); link.remove();
+            });
+          }, "image/png");
+        }
+        /* Wait briefly for the Mushaf font so the card paints in Amiri
+           Quran; never longer than 2.5s. No FontFace (tests/jsdom) => draw
+           at once, like the QCF readiness check elsewhere. */
+        var fontsReady = (typeof FontFace !== "undefined" && document.fonts && document.fonts.load)
+          ? Promise.all([document.fonts.load('700 78px "Amiri Quran"'), document.fonts.load('700 54px "Amiri Quran"')]).then(function () {}, function () {})
+          : Promise.resolve();
+        var timeout = new Promise(function (res) { setTimeout(res, 2500); });
+        Promise.race([fontsReady, timeout]).then(finish);
       }
       function findAyah(s, a) {
         if (currentPage) {
