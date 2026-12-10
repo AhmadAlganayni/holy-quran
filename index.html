@@ -641,13 +641,13 @@
           qcDefault: "افتراضي", qcGreen: "أخضر غامق", qcBrown: "بني", qcNavy: "كحلي", qcCharcoal: "فحمي", qcBlack: "أسود",
           setUiFont: "حجم خط الواجهة", uiNormal: "عادي", uiLarge: "كبير", setReciter: "القارئ",
           setHl: "تظليل النص وتعليمه",
-          hlHelp: "للتظليل اضغط ضغطة مطوّلة على أي كلمة فيتظلّل كل الآية بلون واحد متّصل؛ ولاختيار لون التظليل اضغط زرّ القلم؛ ولإزالة التظليل اضغط ضغطة واحدة في أي مكان على الصفحة. ويمكنك أيضًا تحديد جزء من النص بلمسه لتظهر ألوان التظليل.",
+          hlHelp: "للتظليل اضغط زرّ القلم في خيارات الآية أو اضغط على رقم الآية (داخل الدائرة) فيتظلّل كل الآية بلون واحد متّصل؛ ولاختيار لون التظليل اضغط ضغطة مطوّلة على زرّ القلم؛ ولإزالة التظليل اضغط ضغطة واحدة في أي مكان فاضي على الصفحة. ولتحديد الآية كلها (مثلًا لنسخها) اضغط ضغطة مطوّلة على أي كلمة فيها.",
           clearHl: "مسح كل تظليل هذه السورة",
           reset: "استعادة الافتراضي",
           preview: "معاينة",
           hlLabel: "ظلّل:", hlClearSel: "مسح",
           vocabHintT: "معاني المفردات وسبب نزول الآية",
-          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة ليتظلّل كل الآية بلون واحد متّصل؛ واضغط ضغطة واحدة على أي كلمة لترى معناها مباشرة؛ واضغط ضغطة واحدة في أي مكان لإزالة التظليل. والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
+          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة لتحديد الآية كلها ولترى معنى الكلمة؛ واضغط ضغطة واحدة على أي كلمة لتظهر خيارات الآية فقط من غير تحديد ولا تظليل؛ واضغط على رقم الآية (داخل الدائرة) أو زرّ القلم لتظليل الآية كلها. والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
           vocabHint2: "واضغط ضغطة مطوّلة على رقم الآية — أو زرّ المخطوطة بجانبها — ليظهر سبب نزولها حيث ثبت برواية موثّقة.",
           wordMeaning: "معنى المفردة",
           meaningBtn: function (w) { return "معنى كلمة «" + w + "»"; },
@@ -771,13 +771,13 @@
           qcDefault: "Default", qcGreen: "Deep green", qcBrown: "Brown", qcNavy: "Navy", qcCharcoal: "Charcoal", qcBlack: "Black",
           setUiFont: "Interface font size", uiNormal: "Normal", uiLarge: "Large", setReciter: "Reciter",
           setHl: "Highlighting & marking text",
-          hlHelp: "To highlight, long-press any word and the whole verse is marked in one continuous colour; tap the pen button to choose the highlight colour; tap once anywhere on the page to clear a highlight. You can also select part of the text to show the highlight colours.",
+          hlHelp: "To highlight, tap the pen button in the verse options or tap the verse number (inside the circle) and the whole verse is marked in one continuous colour; long-press the pen button to choose the highlight colour; tap once on empty page area to clear a highlight. To select a whole verse (for example to copy it), long-press any word in it.",
           clearHl: "Clear all highlights in this surah",
           reset: "Reset to defaults",
           preview: "Preview",
           hlLabel: "Highlight:", hlClearSel: "Clear",
           vocabHintT: "Word meanings & the verse's reason for revelation",
-          vocabHint1: "Long-press any word to highlight the whole verse in one continuous colour; tap a word once to see its meaning directly; tap once anywhere to clear a highlight. Words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
+          vocabHint1: "Long-press any word to select the whole verse and see that word's meaning; tap a word once to show only the verse options (no selection, no highlight); tap the verse number (inside the circle) or the pen button to highlight the whole verse. Words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
           vocabHint2: "Long-press the verse number — or tap the scroll button beside the verse — to see its reason for revelation where one is reliably documented.",
           wordMeaning: "Word meaning",
           meaningBtn: function (w) { return "Meaning of \u201c" + w + "\u201d"; },
@@ -2422,8 +2422,7 @@
         if (lineSel && lineSel.s === s && lineSel.a === a) renderLineTools();
         return next;
       }
-      /* A single tap anywhere on the page clears every long-press
-         highlight: highlighting is long-press only, so one tap dismisses it. */
+      /* A single tap on empty page area clears every highlight. */
       function clearAllAyahHl() {
         var keys = Object.keys(ayahHl);
         if (!keys.length) return false;
@@ -2486,8 +2485,9 @@
               setAyahMarkColor(hlMenuTarget.s, hlMenuTarget.a, c);
               if (hlMenuTarget.btn) hlMenuTarget.btn.classList.add("marked");
             } else {
-              /* Not highlighted: only remember the colour for the next
-                 long-press highlight; a single tap never creates one. */
+              /* Not highlighted: only remember the colour (for the next
+                 pen tap / ayah-end tap); picking a colour never
+                 highlights by itself. */
               hlColor = c;
               try { localStorage.setItem("holyquran-hl-color", c); } catch (e) {}
               if (hlMenuTarget.btn) hlMenuTarget.btn.classList.remove("marked");
@@ -2772,32 +2772,40 @@
               if (sheet && !sheet.classList.contains("hidden")) return;
               var sel = window.getSelection && window.getSelection();
               if (sel && !sel.isCollapsed) return;
-              /* A single tap anywhere on the page clears any long-press
-                 highlight (highlighting itself is long-press only). */
-              clearAllAyahHl();
-              // Tap on a word in the Mushaf line layout: select that ayah and show its tools
+              // Tap on a word or the ayah-end number in the Mushaf lines.
               var lw = e.target.closest ? e.target.closest(".qword, .ayah-end") : null;
               if (lw && surahBody.contains(lw) && lw.closest(".mushaf-line")) {
-                lineSelWord = (lw.classList && lw.classList.contains("qword"))
-                  ? { word: lw.getAttribute("data-word"), s: Number(lw.getAttribute("data-surah")), a: Number(lw.getAttribute("data-ayah")) }
-                  : null;
-                selectLineAyah(Number(lw.getAttribute("data-surah")), Number(lw.getAttribute("data-ayah")));
-                /* Single tap on a word shows its meaning directly when it
-                   has one (no bulb tap needed); words without a meaning
-                   just select the ayah as before. */
-                if (lineSelWord && lookupGloss(lineSelWord.word)) {
-                  showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a);
+                var sW = Number(lw.getAttribute("data-surah")), aW = Number(lw.getAttribute("data-ayah"));
+                if (lw.classList && lw.classList.contains("ayah-end")) {
+                  /* Tapping the ayah-end number (the number inside the
+                     circle) highlights the WHOLE ayah, not just the
+                     number. Also show the ayah's options. */
+                  lineSelWord = null;
+                  toggleAyahMark(sW, aW);
+                  if (!(lineSel && lineSel.s === sW && lineSel.a === aW)) selectLineAyah(sW, aW, false);
+                  else renderLineTools();
+                  return;
                 }
+                /* Single tap on a word: only the ayah's options appear.
+                   No selection tint, no highlight, and no word meaning —
+                   the meaning appears only on a long-press. */
+                lineSelWord = { word: lw.getAttribute("data-word"), s: sW, a: aW };
+                selectLineAyah(sW, aW, false);
                 return;
               }
               // Tap on ayah text: show/hide that ayah's tools (Mushaf flow)
               var at = e.target.closest ? e.target.closest(".ayah-text") : null;
-              if (!at || !surahBody.contains(at)) return;
-              var wrap = at.closest ? at.closest(".ayah-wrap") : null;
-              if (!wrap) return;
-              var wasOpen = wrap.classList.contains("expanded");
-              document.querySelectorAll(".ayah-wrap.expanded").forEach(function (w) { w.classList.remove("expanded"); });
-              if (!wasOpen) wrap.classList.add("expanded");
+              if (at && surahBody.contains(at)) {
+                var wrap = at.closest ? at.closest(".ayah-wrap") : null;
+                if (wrap) {
+                  var wasOpen = wrap.classList.contains("expanded");
+                  document.querySelectorAll(".ayah-wrap.expanded").forEach(function (w) { w.classList.remove("expanded"); });
+                  if (!wasOpen) wrap.classList.add("expanded");
+                }
+                return;
+              }
+              /* A single tap on empty page area clears every highlight. */
+              clearAllAyahHl();
               return;
             }
             var an0 = Number(b.getAttribute("data-play") || b.getAttribute("data-tafsir") || b.getAttribute("data-asbab") || b.getAttribute("data-mark") || b.getAttribute("data-resume") || 0);
@@ -2811,9 +2819,10 @@
             if (b.hasAttribute("data-mark")) {
               if ((!current && !currentPage) || !sNum) return;
               var an = Number(b.getAttribute("data-mark"));
-              /* Single tap only opens the colour menu; highlighting is
-                 long-press on a word only. */
-              openHlColorMenu(sNum, an, b);
+              /* The pen highlights: a single tap toggles the highlight
+                 on this ayah (long-press on the pen opens the colour
+                 menu instead). */
+              toggleAyahMark(sNum, an);
               return;
             }
           });
@@ -2838,16 +2847,18 @@
                 longFired = true;
                 var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                 hideHlBar();
-                /* Long-press highlights the WHOLE ayah with the current
-                   colour (toggle). Single tap only selects the ayah /
-                   shows the panel, so tapping anywhere to bring up the
-                   index/page widget never highlights an ayah by mistake. */
+                /* Long-press SELECTS the whole ayah (tan tint) so it can
+                   be copied, and shows the word's meaning when it has
+                   one. Highlighting is the pen button / the ayah-end
+                   number, not the long-press. */
                 var sLp = wrapSurah(w), aLp = Number(w.getAttribute("data-ayah"));
                 lineSelWord = { word: w.getAttribute("data-word"), s: sLp, a: aLp };
                 if (sLp && aLp) {
-                  toggleAyahMark(sLp, aLp);
-                  if (!(lineSel && lineSel.s === sLp && lineSel.a === aLp)) selectLineAyah(sLp, aLp);
+                  if (!(lineSel && lineSel.s === sLp && lineSel.a === aLp)) selectLineAyah(sLp, aLp, true);
                   else renderLineTools();
+                  if (lookupGloss(lineSelWord.word)) {
+                    showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a);
+                  }
                 }
                 clearPress();
               }, 550);
@@ -2866,19 +2877,19 @@
               }, 550);
             } else {
               /* Flowing view: the ayah text has no per-word spans, so a
-                 long-press on the ayah text itself highlights the whole
-                 ayah (the flowing pen is only a colour picker now). */
+                 long-press on it opens that ayah's tools (expand the
+                 ayah) instead of highlighting — highlighting is the pen
+                 button / the ayah-end number. */
               var at = e.target.closest ? e.target.closest(".ayah-text") : null;
               if (at) {
                 var wrap = at.closest ? at.closest(".ayah-wrap") : null;
-                var sAt = wrap ? Number(wrap.getAttribute("data-surah")) : wrapSurah(at);
-                var aAt = Number(at.getAttribute("data-ayah"));
-                if (sAt && aAt) {
+                if (wrap) {
                   pressTimer = setTimeout(function () {
                     longFired = true;
                     var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                     hideHlBar();
-                    toggleAyahMark(sAt, aAt);
+                    document.querySelectorAll(".ayah-wrap.expanded").forEach(function (x) { x.classList.remove("expanded"); });
+                    wrap.classList.add("expanded");
                     clearPress();
                   }, 550);
                 }
@@ -3651,15 +3662,21 @@
         html += '<p class="end-note">' + esc(t.pageEndNote(d.number)) + "</p></section>";
         return html;
       }
-      function selectLineAyah(s, a) {
+      /* tint=false shows the ayah's options WITHOUT the selection tint
+         (single tap: options only, no select, no highlight). tint=true
+         (default) adds the tan selection tint as well (long-press: the
+         whole ayah is selected, e.g. to copy it). */
+      function selectLineAyah(s, a, tint) {
         if (!s || !currentPage) return;
         if (lineSel && lineSel.s === s && lineSel.a === a) { clearLineSel(); return; }
         clearLineSel();
         lineSel = { s: s, a: a };
-        /* Only the words take the selection tint: the ayah-end marker is
-           a distinct sign, and giving it .selected too lets its pale
-           30%-gold tint compete with (and wash out) the bright hl-* band. */
-        document.querySelectorAll('.mushaf-line .qword[data-surah="' + s + '"][data-ayah="' + a + '"]').forEach(function (el) { el.classList.add("selected"); });
+        if (tint !== false) {
+          /* Only the words take the selection tint: the ayah-end marker is
+             a distinct sign, and giving it .selected too lets its pale
+             30%-gold tint compete with (and wash out) the bright hl-* band. */
+          document.querySelectorAll('.mushaf-line .qword[data-surah="' + s + '"][data-ayah="' + a + '"]').forEach(function (el) { el.classList.add("selected"); });
+        }
         renderLineTools();
       }
       function clearLineSel() {
@@ -3698,10 +3715,10 @@
             else if (k === "meaning") { if (lineSelWord) showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a); }
             else if (k === "tafsir") showTafsir(s, a);
             else if (k === "asbab") showAyahSabab(s, a);
-            /* The pen is only a colour picker now: highlighting is
-               long-press on a word only, so a single tap on the pen
-               opens the colour menu instead of marking the ayah. */
-            else if (k === "mark") { if (hlLongFired) { hlLongFired = false; } else openHlColorMenu(s, a, b); }
+            /* The pen highlights: a single tap toggles the highlight on
+               this ayah (in the current colour); a long-press on the pen
+               opens the colour menu instead. */
+            else if (k === "mark") { if (hlLongFired) { hlLongFired = false; } else toggleAyahMark(s, a); }
             else if (k === "resume") setResume(s, a);
             else if (k === "close") clearLineSel();
           });
