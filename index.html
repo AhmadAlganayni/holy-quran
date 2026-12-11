@@ -11,8 +11,11 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="القرآن الكريم" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
-      if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+      /* تسجيل عامل الخدمة فورًا (لا ننتظر اكتمال تحميل الصفحة) حتى يصبح
+         التثبيت على الشاشة الرئيسية متاحًا من أول زيارة */
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
     </script>
     <title>الْقُرْآنُ الْكَرِيمُ | The Holy Quran</title>
     <meta name="description" content="The Holy Quran in Arabic and English: Uthmani script with full tashkeel, Tafsir al-Muyassar, Sahih International translation, reasons for revelation where reliably established, and memorization maps for all 114 surahs. الْقُرْآنُ الْكَرِيمُ بالعربية والإنجليزية: الرسم العثماني كامل التشكيل، التفسير الميسّر، أسباب النزول الموثّقة، وخرائط الحفظ للسور الـ114 كلها." />
@@ -397,6 +400,19 @@
         .hero .verse { font-size: 1.35rem; }
         .shead h1 { font-size: 2rem; }
       }
+
+      /* ---------- بطاقة تثبيت التطبيق (الصفحة الرئيسية فقط) ---------- */
+      .install-card { display: flex; align-items: center; gap: 0.8rem; background: #013c2d; border: 1px solid #d4c491; outline: 1px solid rgba(212, 196, 145, 0.55); outline-offset: 3px; border-radius: 1.25rem; padding: 0.85rem 1rem; margin-top: 1rem; color: #f3ead0; }
+      .install-icon { width: 3rem; height: 3rem; border-radius: 0.8rem; flex-shrink: 0; }
+      .install-text { flex: 1; min-width: 0; }
+      .install-title { margin: 0; font-size: 1.15rem; line-height: 1.9; color: #dec491; }
+      .install-sub { margin: 0.1rem 0 0; font-size: 0.85rem; line-height: 1.9; color: #e8e0c8; }
+      .install-btn { flex-shrink: 0; border: 0; border-radius: 999px; background: #dec491; color: #013c2d; font-family: inherit; font-weight: 700; font-size: 0.95rem; padding: 0.5rem 1.2rem; min-height: 2.75rem; cursor: pointer; }
+      .install-close { flex-shrink: 0; border: 0; background: none; color: #dec491; font-size: 1.35rem; line-height: 1; width: 2.25rem; height: 2.75rem; cursor: pointer; padding: 0; }
+      @media (max-width: 480px) {
+        .install-icon { width: 2.6rem; height: 2.6rem; }
+        .install-title { font-size: 1.05rem; }
+      }
     </style>
   </head>
   <body>
@@ -419,6 +435,16 @@
           <button type="button" class="toolbtn" id="settingsBtn" aria-expanded="false"></button>
         </div>
       </header>
+
+      <section class="install-card hidden" id="installCard" aria-label="Install the app / تثبيت التطبيق">
+        <img class="install-icon" src="./icon-192.png" alt="" aria-hidden="true">
+        <div class="install-text">
+          <p class="install-title font-quran" id="installTitle"></p>
+          <p class="install-sub" id="installSub"></p>
+        </div>
+        <button type="button" class="install-btn hidden" id="installBtn"></button>
+        <button type="button" class="install-close" id="installClose" aria-label="Dismiss">×</button>
+      </section>
 
       <section class="settings hidden" id="settingsPanel" aria-label="Customization"></section>
 
@@ -4475,6 +4501,115 @@
         if (lastPlace.v === "page" && lastPlace.n >= 1 && lastPlace.n <= 604) openPage(lastPlace.n, false);
         else if (lastPlace.v === "surah" && lastPlace.n >= 1 && lastPlace.n <= 114) { pendingRestoreY = lastPlace.y || 0; openSurah(lastPlace.n, false); }
       }
+    </script>
+    <script>
+      /* ---------- تثبيت التطبيق على الشاشة الرئيسية ----------
+         أندرويد وكروم سطح المكتب: زر تثبيت حقيقي عبر beforeinstallprompt.
+         آيفون: كروم لا يستطيع تثبيت التطبيقات (قيود آبل) — نعرض إرشادات سفاري.
+         البطاقة داخل الصفحة الرئيسية فقط، فلا تظهر أبدًا فوق صفحة مصحف أو سورة. */
+      (function () {
+        var card = document.getElementById("installCard");
+        if (!card) return;
+        var titleEl = document.getElementById("installTitle");
+        var subEl = document.getElementById("installSub");
+        var btn = document.getElementById("installBtn");
+        var closeBtn = document.getElementById("installClose");
+        var deferred = null;
+        var mode = null; /* "prompt" | "ios" */
+        var DISMISS_KEY = "holyquran-install-dismissed";
+        var INSTALLED_KEY = "holyquran-installed";
+        var DISMISS_DAYS = 30;
+
+        function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+        function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+        function isStandalone() {
+          return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                 window.navigator.standalone === true;
+        }
+        function isIOS() {
+          var ua = window.navigator.userAgent || "";
+          return /iPhone|iPad|iPod/.test(ua) ||
+                 (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+        }
+        function dismissedRecently() {
+          var v = parseInt(lsGet(DISMISS_KEY) || "0", 10);
+          return v > 0 && (Date.now() - v) < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+        }
+        function eligible() {
+          return !isStandalone() && lsGet(INSTALLED_KEY) !== "1" && !dismissedRecently();
+        }
+        function strings() {
+          var ar = document.documentElement.lang !== "en";
+          if (mode === "ios") {
+            return ar
+              ? { title: "ثبّت المصحف على شاشتك الرئيسية",
+                  sub: "على آيفون: افتح الموقع في سفاري، ثم اضغط زر المشاركة واختر «إضافة إلى الشاشة الرئيسية».",
+                  btn: "", close: "إغلاق" }
+              : { title: "Install the Quran on your home screen",
+                  sub: "On iPhone: open this site in Safari, tap the Share button, then choose “Add to Home Screen”.",
+                  btn: "", close: "Dismiss" };
+          }
+          return ar
+            ? { title: "ثبّت المصحف على شاشتك الرئيسية",
+                sub: "يفتح كتطبيق مستقل، ويعمل دون إنترنت بعد التثبيت.",
+                btn: "تثبيت", close: "إغلاق" }
+            : { title: "Install the Quran on your home screen",
+                sub: "Opens as its own app and works offline once installed.",
+                btn: "Install", close: "Dismiss" };
+        }
+        function render() {
+          if (!mode || !eligible()) { card.classList.add("hidden"); return; }
+          var s = strings();
+          titleEl.textContent = s.title;
+          subEl.textContent = s.sub;
+          btn.textContent = s.btn;
+          btn.classList.toggle("hidden", mode !== "prompt");
+          closeBtn.setAttribute("aria-label", s.close);
+          card.classList.remove("hidden");
+        }
+        function hideForever() {
+          lsSet(INSTALLED_KEY, "1");
+          mode = null;
+          card.classList.add("hidden");
+        }
+        function snooze() {
+          lsSet(DISMISS_KEY, String(Date.now()));
+          mode = null;
+          card.classList.add("hidden");
+        }
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          deferred = e;
+          mode = "prompt";
+          render();
+        });
+        window.addEventListener("appinstalled", hideForever);
+
+        btn.addEventListener("click", function () {
+          if (!deferred) return;
+          var ev = deferred;
+          deferred = null;
+          ev.prompt();
+          if (ev.userChoice && ev.userChoice.then) {
+            ev.userChoice.then(function (choice) {
+              if (choice && choice.outcome === "accepted") hideForever();
+              else snooze();
+            }).catch(snooze);
+          } else {
+            snooze();
+          }
+        });
+        closeBtn.addEventListener("click", snooze);
+
+        if (isIOS() && eligible()) { mode = "ios"; render(); }
+
+        /* تحديث نص البطاقة عند تبديل لغة التطبيق */
+        if (window.MutationObserver) {
+          new MutationObserver(function () { if (mode) render(); })
+            .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+        }
+      })();
     </script>
   </body>
 </html>
