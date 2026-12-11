@@ -2839,8 +2839,10 @@
                 }
                 return;
               }
-              /* A single tap on empty page area clears every highlight. */
+              /* A single tap on empty page area clears every highlight
+                 and closes the ayah options menu. */
               clearAllAyahHl();
+              clearLineSel();
               return;
             }
             var an0 = Number(b.getAttribute("data-play") || b.getAttribute("data-tafsir") || b.getAttribute("data-asbab") || b.getAttribute("data-mark") || b.getAttribute("data-resume") || 0);
