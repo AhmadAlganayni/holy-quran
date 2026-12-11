@@ -3282,19 +3282,26 @@
           var dy = e.changedTouches[0].clientY - mushafTouchY;
           var dur = Date.now() - mushafTouchDownAt;
           mushafTouchX = null; mushafTouchY = null; mushafTouchDownAt = 0;
-          if (!isMushafView()) return;
           if (dur > 600) { mushafJustSwiped = true; setTimeout(function () { mushafJustSwiped = false; }, 300); return; }
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
             mushafJustSwiped = true;
             setTimeout(function () { mushafJustSwiped = false; }, 300);
-            hideMushafPanel();
-            /* اتجاه التقليب يتبع اتجاه القراءة: في العربية (RTL) شدّ الصفحة
-               لليمين يجيب الصفحة التالية وشدّها للشمال يرجّع السابقة،
-               مثل المصحف المطبوع؛ وفي الإنجليزية (LTR) العكس. */
+            /* اتجاه التقليب يتبع اتجاه القراءة: في العربية (RTL) شدّ
+               لليمين يجيب التالي وشدّها للشمال يرجّع السابق، مثل المصحف
+               المطبوع؛ وفي الإنجليزية (LTR) العكس. */
             var rtl = lang === "ar";
             var forward = rtl ? dx > 0 : dx < 0;
-            if (forward) { if (currentPage && currentPage.number < 604) openPage(currentPage.number + 1, true); }
-            else { if (currentPage && currentPage.number > 1) openPage(currentPage.number - 1, true); }
+            if (isMushafView()) {
+              hideMushafPanel();
+              if (forward) { if (currentPage && currentPage.number < 604) openPage(currentPage.number + 1, true); }
+              else { if (currentPage && currentPage.number > 1) openPage(currentPage.number - 1, true); }
+            } else if (current) {
+              /* Inside a surah (Normal view): the same swipe flips to the
+                 next / previous surah. At the index (current == null) a
+                 swipe does nothing. */
+              if (forward) { if (current.meta.n < 114) openSurah(current.meta.n + 1, true); }
+              else { if (current.meta.n > 1) openSurah(current.meta.n - 1, true); }
+            }
           }
         }, { passive: true });
         sv.addEventListener("click", function (e) {
