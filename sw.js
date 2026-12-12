@@ -2,7 +2,7 @@
    icons, emblem) so the installed app opens instantly and keeps working offline.
    Quran text is embedded in the page itself; tafsir and audio still load
    from the network when available (cross-origin requests pass through). */
-var CACHE = 'holy-quran-v9';
+var CACHE = 'holy-quran-v10';
 var ASSETS = ['./', './index.html', './emblem.png', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
