@@ -2,7 +2,7 @@
    icons, emblem) so the installed app opens instantly and keeps working offline.
    Quran text is embedded in the page itself; tafsir and audio still load
    from the network when available (cross-origin requests pass through). */
-var CACHE = 'holy-quran-v18';
+var CACHE = 'holy-quran-v19';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var ASSETS = ['./', './index.html', './emblem.png', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
