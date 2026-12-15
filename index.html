@@ -430,7 +430,8 @@
       .tips h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1rem; color: var(--accent-ink); }
       .tips h3 button { background: none; border: 0; padding: 0; font: inherit; color: inherit; display: flex; align-items: center; gap: 0.5rem; text-align: start; min-height: 2.25rem; }
       .tips.collapsed ul { display: none; }
-      .resume-ayah { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; }
+      /* Bookmark never selects/boxes the ayah (Ahmad v47): no outline, no tint.
+         The filled bookmark button is the only indicator. */
       .ayah-tools button.on { color: var(--gold); background: var(--surface-alt); }
       .plan-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
       .plan-form select, .plan-form input { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 0.7rem; background: var(--surface); color: var(--text); max-width: 100%; }
@@ -1219,7 +1220,7 @@
       try { var _sm = lsGet("holyquran-status"); if (_sm) { var _smo = JSON.parse(_sm); if (_smo) { Object.keys(_smo).forEach(function (k) { if (STATUSES.indexOf(_smo[k]) !== -1 && Number(k) >= 1 && Number(k) <= 114) statusMap[k] = _smo[k]; }); } } } catch (e) {}
       var resumePoint = null;      // {s, a} محفوظة في localStorage حتى بعد إغلاق التطبيق
       var memPlan = null;          // {s, per, done:[dayIndex]} محفوظ في localStorage
-      try { var _rp = lsGet("holyquran-resume"); if (_rp) { var _rpo = JSON.parse(_rp); if (_rpo && _rpo.s >= 1 && _rpo.s <= 114 && _rpo.a >= 1) resumePoint = _rpo; } } catch (e) { resumePoint = null; }
+      try { var _rp = lsGet("holyquran-resume"); if (_rp) { var _rpo = JSON.parse(_rp); if (_rpo && _rpo.s >= 1 && _rpo.s <= 114 && _rpo.a >= 1) resumePoint = { s: _rpo.s, a: _rpo.a, p: (_rpo.p >= 1 && _rpo.p <= 604) ? _rpo.p : 0 }; } } catch (e) { resumePoint = null; }
       try { var _mp = lsGet("holyquran-plan"); if (_mp) { var _mpo = JSON.parse(_mp); if (_mpo && Array.isArray(_mpo.done) && ((_mpo.s >= 1 && _mpo.s <= 114 && _mpo.per >= 1 && _mpo.per <= 20) || (_mpo.unit === "pages" && _mpo.start >= 1 && _mpo.start <= 604 && _mpo.per >= 1 && _mpo.per <= 10))) memPlan = _mpo; } } catch (e) { memPlan = null; }
       var lastPlace = null;      // {v:'page'|'surah'|'index', n, y} — آخر مكان وصلت له، يُحفظ تلقائيًا عند كل تنقّل حتى بعد إغلاق التطبيق
       var pendingRestoreY = null;
@@ -2471,10 +2472,47 @@
       function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
       function saveResume() { if (typeof updateMushafChrome === "function") setTimeout(updateMushafChrome, 0); if (resumePoint) lsSet("holyquran-resume", JSON.stringify(resumePoint)); else lsDel("holyquran-resume"); }
       function savePlan() { if (memPlan) lsSet("holyquran-plan", JSON.stringify(memPlan)); else lsDel("holyquran-plan"); }
+      /* Bookmark (العلامة المرجعية): {s, a, p} — p is the exact Mushaf page
+         where it was set, so returning lands on that page. Setting it never
+         selects/highlights/boxes the ayah (Ahmad v47). */
+      function bookmarkPageOf(n, a) {
+        if (currentPage && currentPage.ayahs && currentPage.ayahs.some(function (x) { return x.surah === n && x.numberInSurah === a; })) return currentPage.number;
+        if (current && current.meta && current.meta.n === n && current.ayahs) {
+          var t = current.ayahs.filter(function (x) { return x.numberInSurah === a; })[0];
+          if (t && t.page) return correctedAyahPage(n, a, t.page);
+        }
+        return 0;
+      }
+      /* API page corrected for the printed-Mushaf boundary moves. */
+      function correctedAyahPage(n, a, apiPage) {
+        if (typeof PAGE_MOVES !== "undefined") {
+          for (var i = 0; i < PAGE_MOVES.length; i++) {
+            if (PAGE_MOVES[i].verses.indexOf(n + ":" + a) !== -1) return PAGE_MOVES[i].to;
+          }
+        }
+        return apiPage || 0;
+      }
       function setResume(n, a) {
         if (resumePoint && resumePoint.s === n && resumePoint.a === a) resumePoint = null;
-        else resumePoint = { s: n, a: a };
+        else resumePoint = { s: n, a: a, p: bookmarkPageOf(n, a) };
         saveResume(); renderResume(); refreshResumeButtons();
+      }
+      /* Return to the bookmarked Mushaf page (exact page, no selection on
+         arrival). Legacy bookmarks without p resolve the ayah's page first. */
+      function goToBookmark(stack) {
+        if (!resumePoint) return;
+        var s = resumePoint.s, a = resumePoint.a;
+        var go = function (page) {
+          if (page >= 1 && page <= 604) openPage(page, true, stack);
+          else openSurah(s, true, stack);
+        };
+        if (resumePoint.p) { go(resumePoint.p); return; }
+        fetchSurahData(s).then(function (d) {
+          var t = d.ayahs.filter(function (x) { return x.numberInSurah === a; })[0];
+          var pg = t ? correctedAyahPage(s, a, t.page) : 0;
+          if (pg && resumePoint && resumePoint.s === s && resumePoint.a === a) { resumePoint.p = pg; saveResume(); }
+          go(pg);
+        }).catch(function () { go(0); });
       }
       function refreshResumeButtons() {
         document.querySelectorAll("[data-resume]").forEach(function (b) {
@@ -2485,14 +2523,8 @@
           b.innerHTML = on ? ICO.bookmarkFill : ICO.bookmark;
           b.setAttribute("aria-label", T().resumeBtn);
         });
-        document.querySelectorAll(".resume-ayah").forEach(function (el) { el.classList.remove("resume-ayah"); });
-        if (resumePoint) {
-          var el = null;
-          if (currentPage) el = document.getElementById("ayah-" + resumePoint.s + "-" + resumePoint.a);
-          else if (current && resumePoint.s === current.meta.n) el = document.getElementById("ayah-" + resumePoint.a);
-          if (el) el.classList.add("resume-ayah");
-          document.querySelectorAll('.mushaf-line .qword[data-surah="' + resumePoint.s + '"][data-ayah="' + resumePoint.a + '"], .mushaf-line .ayah-end[data-surah="' + resumePoint.s + '"][data-ayah="' + resumePoint.a + '"]').forEach(function (w) { w.classList.add("resume-ayah"); });
-        }
+        /* No ayah selection/boxing for the bookmark — only the filled
+           bookmark buttons above indicate it. */
         if (lineSel) renderLineTools();
       }
       function renderResume() {
@@ -2503,7 +2535,7 @@
         card.classList.remove("hidden");
         var meta = metaOf(resumePoint.s);
         document.getElementById("resumeTitle").textContent = t.resumeTitle;
-        document.getElementById("resumeSub").textContent = surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(resumePoint.a);
+        document.getElementById("resumeSub").textContent = surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(resumePoint.a) + (resumePoint.p ? " · " + t.pageWord + " " + num(resumePoint.p) : "");
         document.getElementById("resumeGoBtn").textContent = t.resumeGo;
         document.getElementById("resumeClearBtn").textContent = t.resumeClear;
       }
@@ -2614,7 +2646,7 @@
           statusMap = m; lsSet("holyquran-status", JSON.stringify(statusMap)); ok = true;
         }
         if ("resume" in d) {
-          if (d.resume && d.resume.s >= 1 && d.resume.s <= 114 && d.resume.a >= 1) resumePoint = { s: d.resume.s, a: d.resume.a };
+          if (d.resume && d.resume.s >= 1 && d.resume.s <= 114 && d.resume.a >= 1) resumePoint = { s: d.resume.s, a: d.resume.a, p: (d.resume.p >= 1 && d.resume.p <= 604) ? d.resume.p : 0 };
           else resumePoint = null;
           saveResume(); ok = true;
         }
@@ -3154,10 +3186,10 @@
           if (!resumePoint) h = '<p class="mi-empty">' + esc(t.idxEmptyRefs) + '</p>';
           else {
             var rm = metaOf(resumePoint.s);
-            h = '<button type="button" class="mi-item current" data-mi-surah="' + rm.n + '">' +
+            h = '<button type="button" class="mi-item current" data-mi-bookmark="1">' +
               '<span class="mi-main"><span class="mi-name">' + esc(lang === "ar" ? stripMarks(rm.name) : rm.en.replace(/-/g, " ")) + '</span>' +
               '<span class="mi-sub">' + esc(t.resumeTitle) + " · " + esc(t.ayahWord || "") + " " + num(resumePoint.a) + '</span></span>' +
-              '<span class="mi-page">' + num(SURAH_START_PAGES[rm.n - 1]) + '</span></button>';
+              '<span class="mi-page">' + num(resumePoint.p || SURAH_START_PAGES[rm.n - 1]) + '</span></button>';
           }
         } else {
           var lastJuz = 0;
@@ -3229,6 +3261,8 @@
           }).catch(function () { go(0); });
           return;
         }
+        var bmBtn = e.target.closest ? e.target.closest("[data-mi-bookmark]") : null;
+        if (bmBtn) { hideMushafIndexForPage(); goToBookmark(true); return; }
         var pgBtn = e.target.closest ? e.target.closest("[data-mi-page]") : null;
         if (pgBtn) { hideMushafIndexForPage(); openPage(Number(pgBtn.getAttribute("data-mi-page")), true, true); return; }
         var btn = e.target.closest ? e.target.closest("[data-mi-surah]") : null;
@@ -3790,7 +3824,7 @@
           var key = n + ":" + a.numberInSurah;
           var hl = ayahHl[key] || "";
           var isRes = !!resumePoint && resumePoint.s === n && resumePoint.a === a.numberInSurah;
-          var s = '<span id="ayah-' + a.numberInSurah + '" style="scroll-margin-top:5rem" class="ayah-wrap' + (isRes ? ' resume-ayah' : '') + '" data-surah="' + n + '">' +
+          var s = '<span id="ayah-' + a.numberInSurah + '" style="scroll-margin-top:5rem" class="ayah-wrap" data-surah="' + n + '">' +
             '<span class="ayah-text font-quran' + (hl ? " hl-" + hl : "") + '" data-ayah="' + a.numberInSurah + '">' +
             ayahWordsHtml(stripBasmala(a.text, n, a.numberInSurah), n, a.numberInSurah) +
             '<span class="ayah-num' + (String(a.numberInSurah).length >= 3 ? " d3" : String(a.numberInSurah).length === 2 ? " d2" : "") + '" aria-label="' + a.numberInSurah + '"><span class="n">' + num(a.numberInSurah) + "</span></span></span>" +
@@ -4333,6 +4367,12 @@
       }
       function mushafToggleBookmark() {
         if (!currentPage || !currentPage.ayahs || !currentPage.ayahs.length) return;
+        var onPage = !!(resumePoint && currentPage.ayahs.some(function (a) { return a.surah === resumePoint.s && a.numberInSurah === resumePoint.a; }));
+        /* Bookmark set on another page: tapping the bookmark returns to
+           that page instead of overwriting it (Ahmad v47). On the
+           bookmarked page it toggles off; with no bookmark it sets one
+           at this page's first ayah. */
+        if (resumePoint && !onPage) { hideMushafPanel(); goToBookmark(true); return; }
         var f = currentPage.ayahs[0];
         setResume(f.surah, f.numberInSurah);
         updateMushafChrome();
@@ -4888,7 +4928,7 @@
               var hl = ayahHl[key] || "";
               var isRes = !!resumePoint && resumePoint.s === w.s && resumePoint.a === w.a;
               var isPlaying = playingAyah === w.a && playingSurah === w.s;
-              var extra = (hl ? "hl-" + hl : "") + (isRes ? " resume-ayah" : "") + (isPlaying ? " playing" : "");
+              var extra = (hl ? "hl-" + hl : "") + (isPlaying ? " playing" : "");
               extra = extra.replace(/^\s+/, "");
               if (w.e) {
                 parts.push('<span class="ayah-end' + (String(w.a).length >= 3 ? " d3" : String(w.a).length === 2 ? " d2" : "") + (extra ? " " + extra : "") + '" data-surah="' + w.s + '" data-ayah="' + w.a + '"><span class="n">' + esc(w.t) + "</span></span>");
@@ -5465,7 +5505,7 @@
             if (a.surah !== 1 && a.surah !== 9) s += '<p class="basmala basmala-flow font-quran" dir="rtl">' + BASMALA + "</p>";
           }
           prevSurah = a.surah;
-          s += '<span id="ayah-' + a.surah + "-" + a.numberInSurah + '" style="scroll-margin-top:5rem" class="ayah-wrap' + (isRes ? ' resume-ayah' : '') + '" data-surah="' + a.surah + '">' +
+          s += '<span id="ayah-' + a.surah + "-" + a.numberInSurah + '" style="scroll-margin-top:5rem" class="ayah-wrap" data-surah="' + a.surah + '">' +
             '<span class="ayah-text font-quran' + (hl ? " hl-" + hl : "") + '" data-ayah="' + a.numberInSurah + '">' +
             ayahWordsHtml(stripBasmala(a.text, a.surah, a.numberInSurah), a.surah, a.numberInSurah) +
             '<span class="ayah-num' + (String(a.numberInSurah).length >= 3 ? " d3" : String(a.numberInSurah).length === 2 ? " d2" : "") + '" aria-label="' + a.numberInSurah + '"><span class="n">' + num(a.numberInSurah) + "</span></span></span>" +
@@ -5655,10 +5695,7 @@
         applyFontScaleThrottled();
       });
       document.getElementById("resumeGoBtn").addEventListener("click", function () {
-        if (!resumePoint) return;
-        var s = resumePoint.s, a = resumePoint.a;
-        openSurah(s, true);
-        jumpToAyah(s, a);
+        goToBookmark(false);
       });
       document.getElementById("resumeClearBtn").addEventListener("click", function () {
         resumePoint = null; saveResume(); renderResume(); refreshResumeButtons();
