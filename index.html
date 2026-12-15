@@ -496,7 +496,7 @@
 
       /* ---------- معاني المفردات وأسباب نزول الآيات ---------- */
       .qword { border-radius: 0.25rem; -webkit-tap-highlight-color: transparent; }
-      .qword.has-gloss { border-bottom: 2px dotted var(--gold); cursor: pointer; }
+      /* لا خط ذهبي منقط تحت الكلمات المشروحة (طلب أحمد 2026-12-15): المعنى من زر «المعنى» في قائمة الآية بالضغطة المطولة */
       .qword.pressed { background: var(--gold-soft); }
       .ayah-num { cursor: pointer; }
       .vocab-hint { display: flex; gap: 0.75rem; align-items: flex-start; }
@@ -518,6 +518,7 @@
       .sheet-panel .sh-switch button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
       .ayah-tools button.tadabbur-tool { width: auto; padding: 0 0.55rem; font-weight: 700; font-size: 0.92rem; color: var(--gold); }
       #lineTools button.tadabbur-tool { font-weight: 700; color: var(--gold); padding: 0 0.4rem; }
+      #lineTools button.meaning-tool, .ayah-tools button.meaning-tool { width: auto; padding: 0 0.55rem; font-weight: 700; color: var(--gold); display: inline-flex; align-items: center; gap: 0.25rem; }
       .sheet-panel .sh-close { display: block; width: 100%; margin-top: 1rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); border: 0; padding: 0.6rem 1rem; font-weight: 600; font-size: 1rem; min-height: 2.75rem; }
       .share-card-img { width: 100%; max-width: 26rem; margin: 0.8rem auto 0; display: block; border-radius: 0.75rem; box-shadow: 0 8px 28px rgba(0,0,0,0.35); }
       .share-actions { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
@@ -911,12 +912,13 @@
           preview: "معاينة",
           hlLabel: "ظلّل:", hlClearSel: "مسح",
           vocabHintT: "معاني المفردات وسبب نزول الآية",
-          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة لتحديد الآية كلها ولترى معنى الكلمة؛ واضغط ضغطة واحدة على أي كلمة لتظهر خيارات الآية فقط من غير تحديد ولا تظليل؛ واضغط على رقم الآية (داخل الدائرة) أو زرّ القلم لتظليل الآية كلها. والكلمات ذات النقط الذهبية تحتها لها شرح مفصّل في «معاني المفردات».",
+          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة لتحديد الآية كلها ولتظهر قائمة خياراتها، ومنها زرّ «المعنى» لعرض معنى الكلمة نفسها؛ والضغطة الواحدة على الكلمة لا تفتح القائمة ولا المعنى. واضغط على رقم الآية (داخل الدائرة) أو زرّ القلم لتظليل الآية كلها.",
           vocabHint2: "واضغط ضغطة مطوّلة على رقم الآية — أو زرّ المخطوطة بجانبها — ليظهر سبب نزولها حيث ثبت برواية موثّقة.",
           wordMeaning: "معنى المفردة",
           meaningBtn: function (w) { return "معنى كلمة «" + w + "»"; },
+          meaningShort: "المعنى",
           inAyah: function (surahName, n) { return "من الآية " + n + " · " + surahName; },
-          noGloss: "هذه الكلمة ليست من المفردات المشروحة هنا لظهور معناها، ومعنى الآية كاملة في تفسيرها من «التفسير الميسّر» بزرّ الكتاب بجانب الآية.",
+          noGloss: "لا يوجد معنى متاح لهذه الكلمة.",
           glossSrc: "المعاني مختصرة من كتب غريب القرآن والتفسير الميسّر، بتصرّف يسير للاختصار.",
           ayahSababT: function (n) { return "سبب نزول الآية " + n; },
           asbabBtn: function (n) { return "عرض سبب نزول الآية " + n + " حيث ثبت"; },
@@ -1069,12 +1071,13 @@
           preview: "Preview",
           hlLabel: "Highlight:", hlClearSel: "Clear",
           vocabHintT: "Word meanings & the verse's reason for revelation",
-          vocabHint1: "Long-press any word to select the whole verse and see that word's meaning; tap a word once to show only the verse options (no selection, no highlight); tap the verse number (inside the circle) or the pen button to highlight the whole verse. Words with a gold dotted underline have a detailed entry in the vocabulary glossary.",
+          vocabHint1: "Long-press any word to select the whole verse and open its options menu; use the Meaning button in that menu to see that word's meaning. A single tap on a word opens neither the menu nor the meaning. Tap the verse number (inside the circle) or the pen button to highlight the whole verse.",
           vocabHint2: "Long-press the verse number — or tap the scroll button beside the verse — to see its reason for revelation where one is reliably documented.",
           wordMeaning: "Word meaning",
           meaningBtn: function (w) { return "Meaning of \u201c" + w + "\u201d"; },
+          meaningShort: "Meaning",
           inAyah: function (surahName, n) { return "From verse " + n + " · " + surahName; },
-          noGloss: "This word is not among the glossed vocabulary because its meaning is plain; the verse as a whole is explained in Tafsir al-Muyassar via the book button beside the verse.",
+          noGloss: "No meaning is available for this word.",
           glossSrc: "Meanings abridged from the books of Gharib al-Quran and Tafsir al-Muyassar, lightly condensed.",
           ayahSababT: function (n) { return "Reason for the revelation of verse " + n; },
           asbabBtn: function (n) { return "Show the reason for the revelation of verse " + n + " where documented"; },
@@ -1939,6 +1942,20 @@
         closeAyahTools();
         if (wrap) wrap.classList.add("expanded");
         openBackLayer("ayahTools", closeAyahTools, "view");
+      }
+      /* زر «المعنى» في أدوات الآية (عرض السورة/المتدفق): يظهر بعد ضغطة
+         مطولة على كلمة، ويعرض معنى تلك الكلمة نفسها (lineSelWord). */
+      function ensureMeaningBtn(wrap) {
+        if (!wrap) return;
+        var tools = wrap.querySelector(".ayah-tools");
+        if (!tools || tools.querySelector("[data-meaning]")) return;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "tool-more meaning-tool";
+        b.setAttribute("data-meaning", "1");
+        b.setAttribute("aria-label", T().meaningShort);
+        b.innerHTML = ICO.bulb + "<span>" + esc(T().meaningShort) + "</span>";
+        tools.insertBefore(b, tools.children[1] || null);
       }
 
       /* ---------- لوحة المعنى / سبب النزول ---------- */
@@ -3796,7 +3813,7 @@
         if (!surahBody._delegated) {
           surahBody._delegated = true;
           surahBody.addEventListener("click", function (e) {
-            var b = e.target.closest ? e.target.closest("[data-play],[data-tafsir],[data-tadabbur],[data-asbab],[data-mark],[data-resume],[data-share],[data-goto],[data-layout]") : null;
+            var b = e.target.closest ? e.target.closest("[data-play],[data-tafsir],[data-tadabbur],[data-asbab],[data-mark],[data-resume],[data-share],[data-goto],[data-layout],[data-meaning]") : null;
             if (!b || !surahBody.contains(b)) {
               var sheet = document.getElementById("wordSheet");
               if (sheet && !sheet.classList.contains("hidden")) return;
@@ -3809,29 +3826,26 @@
                 if (lw.classList && lw.classList.contains("ayah-end")) {
                   /* Tapping the ayah-end number (the number inside the
                      circle) highlights the WHOLE ayah, not just the
-                     number. Also show the ayah's options. */
-                  lineSelWord = null;
+                     number. It does NOT open the options menu — the
+                     menu appears only on a long-press on a word. */
                   toggleAyahMark(sW, aW);
-                  if (!(lineSel && lineSel.s === sW && lineSel.a === aW)) selectLineAyah(sW, aW, false);
-                  else renderLineTools();
                   return;
                 }
-                /* Single tap on a word: only the ayah's options appear.
-                   No selection tint, no highlight, and no word meaning —
-                   the meaning appears only on a long-press. */
-                lineSelWord = { word: lw.getAttribute("data-word"), s: sW, a: aW };
-                selectLineAyah(sW, aW, false);
+                /* Single tap on a word: nothing opens — no options menu,
+                   no meaning, no selection tint, and an existing
+                   highlight is NOT cleared. The menu (with its Meaning
+                   button) appears only on a long-press. */
                 return;
               }
               // Tap on ayah text: show/hide that ayah's tools (Mushaf flow)
               var at = e.target.closest ? e.target.closest(".ayah-text") : null;
               if (at && surahBody.contains(at)) {
-                var wrap = at.closest ? at.closest(".ayah-wrap") : null;
-                if (wrap) {
-                  var wasOpen = wrap.classList.contains("expanded");
-                  if (wasOpen) { syncBackLayerClosed("ayahTools"); closeAyahTools(); }
-                  else openAyahTools(wrap);
-                }
+                /* Single tap on ayah text/word opens nothing (menu and
+                   meaning are long-press only) and does not clear a
+                   highlight. Tapping the ayah number still toggles the
+                   whole-ayah highlight. */
+                var numEl = e.target.closest ? e.target.closest(".ayah-num") : null;
+                if (numEl) toggleAyahMark(wrapSurah(at), Number(at.getAttribute("data-ayah")));
                 return;
               }
               /* A single tap on empty page area clears every highlight
@@ -3843,6 +3857,7 @@
             var an0 = Number(b.getAttribute("data-play") || b.getAttribute("data-tafsir") || b.getAttribute("data-tadabbur") || b.getAttribute("data-asbab") || b.getAttribute("data-mark") || b.getAttribute("data-resume") || 0);
             var sNum = wrapSurah(b);
             if (b.hasAttribute("data-layout")) { setPageLayout(b.getAttribute("data-layout")); return; }
+            if (b.hasAttribute("data-meaning")) { if (lineSelWord) showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a); return; }
             if (b.hasAttribute("data-play")) { if (sNum) playAyah(sNum, an0); return; }
             if (b.hasAttribute("data-tafsir")) { if (sNum) showTafsir(sNum, an0); return; }
             if (b.hasAttribute("data-tadabbur")) { if (sNum) showTadabbur(sNum, an0); return; }
@@ -3881,17 +3896,22 @@
                 longFired = true;
                 var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                 hideHlBar();
-                /* Long-press SELECTS the whole ayah (tan tint) so it can
-                   be copied, and shows the word's meaning when it has
-                   one. Highlighting is the pen button / the ayah-end
-                   number, not the long-press. */
+                /* Long-press opens the ayah's options menu ONLY — the
+                   word's meaning is NOT shown automatically; it is
+                   reached via the menu's «المعنى» button. In Mushaf
+                   lines it also SELECTS the whole ayah (tan tint) so it
+                   can be copied. Highlighting is the pen button / the
+                   ayah-end number, not the long-press. */
                 var sLp = wrapSurah(w), aLp = Number(w.getAttribute("data-ayah"));
                 lineSelWord = { word: w.getAttribute("data-word"), s: sLp, a: aLp };
                 if (sLp && aLp) {
-                  if (!(lineSel && lineSel.s === sLp && lineSel.a === aLp)) selectLineAyah(sLp, aLp, true);
-                  else renderLineTools();
-                  if (lookupGloss(lineSelWord.word)) {
-                    showWordMeaning(lineSelWord.word, lineSelWord.s, lineSelWord.a);
+                  if (w.closest && w.closest(".mushaf-line")) {
+                    if (!(lineSel && lineSel.s === sLp && lineSel.a === aLp)) selectLineAyah(sLp, aLp, true);
+                    else renderLineTools();
+                  } else {
+                    var wrapLp = w.closest ? w.closest(".ayah-wrap") : null;
+                    ensureMeaningBtn(wrapLp);
+                    openAyahTools(wrapLp);
                   }
                 }
                 clearPress();
@@ -3951,9 +3971,9 @@
             if (pressTimer && (Math.abs((e.clientX || 0) - pressX) > 10 || Math.abs((e.clientY || 0) - pressY) > 10)) clearPress();
           }, { passive: true });
           vb.addEventListener("contextmenu", function (e) {
+            /* Suppress the browser callout/selection menu only; the
+               meaning never appears from the long-press itself. */
             e.preventDefault();
-            var w = e.target.closest ? e.target.closest(".qword") : null;
-            if (w) showWordMeaning(w.getAttribute("data-word"), wrapSurah(w), Number(w.getAttribute("data-ayah")));
           });
           vb.addEventListener("click", function (e) {
             if (longFired) { e.preventDefault(); e.stopPropagation(); longFired = false; }
@@ -4820,10 +4840,10 @@
         html += '<p class="end-note">' + esc(t.pageEndNote(d.number)) + "</p></section>";
         return html;
       }
-      /* tint=false shows the ayah's options WITHOUT the selection tint
-         (single tap: options only, no select, no highlight). tint=true
-         (default) adds the tan selection tint as well (long-press: the
-         whole ayah is selected, e.g. to copy it). */
+      /* Shows the ayah's options menu (long-press on a word only) with
+         the tan selection tint (tint=true: whole ayah selected, e.g. to
+         copy it). tint=false is kept for callers that need the menu
+         without the tint. */
       function selectLineAyah(s, a, tint) {
         if (!s || !currentPage) return;
         if (lineSel && lineSel.s === s && lineSel.a === a) { clearLineSel(); return; }
@@ -4860,7 +4880,7 @@
         var isP = isCur && !audioPaused;
         lt.innerHTML = '<span class="hl-lbl">' + esc(surahName(metaOf(lineSel.s))) + " · " + esc(t.ayahWord) + " " + num(lineSel.a) + "</span>" +
           '<button type="button" data-lt="play" aria-label="' + esc(isP ? t.pauseAyah(lineSel.a) : (isCur ? t.resumeAyah(lineSel.a) : t.playAyah(lineSel.a))) + '">' + (isP ? ICO.pause : ICO.play) + "</button>" +
-          (lineSelWord ? '<button type="button" data-lt="meaning" aria-label="' + esc(t.meaningBtn(lineSelWord.word)) + '">' + ICO.bulb + "</button>" : "") +
+          (lineSelWord ? '<button type="button" data-lt="meaning" class="meaning-tool" aria-label="' + esc(t.meaningBtn(lineSelWord.word)) + '">' + ICO.bulb + "<span>" + esc(t.meaningShort) + "</span></button>" : "") +
           '<button type="button" data-lt="tafsir" aria-label="' + esc(t.tafsirBtn(lineSel.a)) + '">' + ICO.book + "</button>" +
           '<button type="button" data-lt="tadabbur" class="tadabbur-tool" aria-label="' + esc(t.tadabburBtn(lineSel.a)) + '">' + esc(t.tadabbur) + "</button>" +
           '<button type="button" data-lt="asbab" aria-label="' + esc(t.asbabBtn(lineSel.a)) + '">' + ICO.scroll + "</button>" +
