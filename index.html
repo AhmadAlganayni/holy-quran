@@ -514,9 +514,10 @@
       /* لا خط ذهبي منقط تحت الكلمات المشروحة (طلب أحمد 2026-12-15): المعنى من زر «المعنى» في قائمة الآية بالضغطة المطولة */
       .qword.pressed { background: var(--gold-soft); }
 
-      /* v44: -0.17em (was -0.34em): v43 live zoom showed numerals sitting
-         high, bottom padding ~2x top; this centres them vertically. */
-      .ayah-end .n, .ayah-num .n { display: inline-block; transform: translateY(-0.17em); line-height: 1; }
+      /* v45: -0.255em, midpoint of empirical live zooms: -0.34em (v43)
+         sat high (bottom pad ~2x top), -0.17em (v44) sat low (top pad
+         1.4-2x bottom). Shared by Mushaf + surah/flowing markers. */
+      .ayah-end .n, .ayah-num .n { display: inline-block; transform: translateY(-0.255em); line-height: 1; }
       /* v44 (Ahmad): circle size fixed too, at the large size — every
          marker (1/2/3 digits) uses the large ring/box above and the same
          numeral font size, centred with clear padding, never touching. */
