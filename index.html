@@ -297,7 +297,7 @@
       .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
       .mushaf-line .ayah-end { display: inline-flex; width: 1.35em; height: 1.35em; margin: 0 0.2em; transform: translateY(0.15em); align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 0.68em; font-weight: 600; font-family: "IBM Plex Sans Arabic", sans-serif; vertical-align: baseline; cursor: pointer; border: 1px solid var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
-      #lineTools { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
+      #lineTools { position: fixed; z-index: 75; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
       #lineTools button.marked { color: var(--gold); }
       .clearbtn { background: none; border: 0; color: var(--dim); display: flex; align-items: center; min-height: 2.25rem; padding: 0 0.25rem; }
       .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
@@ -567,7 +567,7 @@
       .hl-bar button[data-hl="green"] { background: var(--hl-green); }
       .hl-bar button[data-hl="pink"] { background: var(--hl-pink); }
       .hl-bar button[data-hl="blue"] { background: var(--hl-blue); }
-      #hlColorMenu { left: 50%; transform: translateX(-50%); bottom: max(4.5rem, calc(env(safe-area-inset-bottom, 0px) + 4rem)); }
+      #hlColorMenu { z-index: 76; left: 50%; transform: translateX(-50%); bottom: max(4.5rem, calc(env(safe-area-inset-bottom, 0px) + 4rem)); }
       .hl-bar button.selected { outline: 2px solid var(--gold); outline-offset: 2px; }
 
       @media (max-width: 480px) {
@@ -4401,6 +4401,19 @@
         /* الضغط على الويدجتس نفسها لا يبدّل القائمة: لا يصل لمعالج
            الضغط على الصفحة لأن اللوحة خارج #surahView أصلًا */
         var sv = document.getElementById("surahView");
+        /* Snapshot BEFORE any handler runs: a click that starts on a
+           control (any button/link/input, or inside a widget/layer
+           container) is a control click and must never reach the
+           page-tap widget toggle. Bubble-time closest() alone is not
+           enough: handlers like Repeat/Play/Bookmark re-render their
+           own innerHTML, detaching e.target (the svg/path clicked)
+           from the button before the event bubbles to document, so
+           closest() then finds nothing and the toggle fires. */
+        document.addEventListener("click", function (e) {
+          var t = e.target;
+          e.__mushafControlClick = !!(t && t.closest && t.closest(
+            "button, a, input, select, textarea, #mushafPanel, #lineTools, #wordSheet, #hlColorMenu, #hlBar, #mushafIndex, #settingsPanel2"));
+        }, true);
         sv.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1) { mushafTouchX = null; return; }
           mushafTouchX = e.touches[0].clientX;
@@ -4455,7 +4468,7 @@
           mushafLayerWasOpen = mushafAnyLayerOpen();
         }, true);
         sv.addEventListener("click", function (e) {
-          if (!isMushafView() || mushafJustSwiped) return;
+          if (!isMushafView() || mushafJustSwiped || e.__mushafControlClick) return;
           var t = e.target;
           if (mushafLayerWasOpen) {
             /* Tap belongs to the open layer: an empty/margin tap still
@@ -4480,13 +4493,13 @@
           var el = document.getElementById(id);
           if (!el) return;
           el.addEventListener("click", function (e) {
-            if (!isMushafView() || mushafJustSwiped || mushafAnyLayerOpen()) return;
+            if (!isMushafView() || mushafJustSwiped || e.__mushafControlClick || mushafAnyLayerOpen()) return;
             if (e.target.closest && e.target.closest("button, a, input, select, textarea")) return;
             toggleMushafPanel();
           });
         });
         document.addEventListener("click", function (e) {
-          if (!isMushafView() || mushafJustSwiped) return;
+          if (!isMushafView() || mushafJustSwiped || e.__mushafControlClick) return;
           var t = e.target;
           if (!t || sv.contains(t)) return;
           if (t.closest && t.closest("button, a, input, select, textarea, #mushafPanel, #mushafChrome, #mushafTopWidgets, #lineTools, #wordSheet, #mushafIndex, #hlColorMenu, #hlBar")) return;
@@ -4922,6 +4935,10 @@
       function renderLineTools() {
         var lt = document.getElementById("lineTools");
         if (!lt || !lineSel) return;
+        /* Ayah menu must never sit under the bottom widget panel:
+           opening it hides the widget overlay (closing the menu does
+           not bring the widgets back). */
+        hideMushafPanel();
         var t = T();
         var key = lineSel.s + ":" + lineSel.a;
         var hl = ayahHl[key] || "";
