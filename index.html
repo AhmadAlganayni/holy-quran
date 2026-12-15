@@ -455,6 +455,7 @@
       .ayah-text.font-quran, .basmala.font-quran { font-family: "UthmanicHafs", "Amiri Quran", serif; }
       .ayah-text.font-quran { font-size: calc(var(--quran-size, 1.55rem) * 1.18); }
       button { touch-action: manipulation; }
+      body.mushaf-full #versesBox, body.mushaf-full .mushaf-line { touch-action: manipulation; }
       .ayah-text.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
       @keyframes jumpFlash {
         0% { background: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 90%, transparent); }
@@ -924,8 +925,8 @@
           preview: "معاينة",
           hlLabel: "ظلّل:", hlClearSel: "مسح",
           vocabHintT: "معاني المفردات وسبب نزول الآية",
-          vocabHint1: "اضغط ضغطة مطوّلة على أي كلمة لتحديد الآية كلها ولتظهر قائمة خياراتها، ومنها زرّ «المعنى» لعرض معنى الكلمة نفسها؛ والضغطة الواحدة على الكلمة لا تفتح القائمة ولا المعنى. واضغط على رقم الآية (داخل الدائرة) أو زرّ القلم لتظليل الآية كلها.",
-          vocabHint2: "واضغط ضغطة مطوّلة على رقم الآية — أو زرّ المخطوطة بجانبها — ليظهر سبب نزولها حيث ثبت برواية موثّقة.",
+          vocabHint1: "اضغط ضغطة واحدة في أي مكان على صفحة المصحف — على كلمة أو مكان فاضي — لتظهر أدوات التحكم أو تختفي. واضغط ضغطة مطوّلة على أي كلمة لتحديد الآية كلها ولتظهر قائمة خياراتها، ومنها زرّ «المعنى» لعرض معنى الكلمة نفسها وزرّ القلم لتظليل الآية.",
+          vocabHint2: "سبب نزول الآية، حيث ثبت برواية موثّقة، موجود في قائمة الخيارات بالضغطة المطوّلة.",
           wordMeaning: "معنى المفردة",
           meaningBtn: function (w) { return "معنى كلمة «" + w + "»"; },
           meaningShort: "المعنى",
@@ -1083,8 +1084,8 @@
           preview: "Preview",
           hlLabel: "Highlight:", hlClearSel: "Clear",
           vocabHintT: "Word meanings & the verse's reason for revelation",
-          vocabHint1: "Long-press any word to select the whole verse and open its options menu; use the Meaning button in that menu to see that word's meaning. A single tap on a word opens neither the menu nor the meaning. Tap the verse number (inside the circle) or the pen button to highlight the whole verse.",
-          vocabHint2: "Long-press the verse number — or tap the scroll button beside the verse — to see its reason for revelation where one is reliably documented.",
+          vocabHint1: "Tap anywhere on the Mushaf page — on a word or an empty area — to show or hide the controls. Long-press any word to select the whole verse and open its options menu; use the Meaning button there for that word's meaning and the pen button to highlight the verse.",
+          vocabHint2: "The verse's reason for revelation, where one is reliably documented, is in the long-press options menu.",
           wordMeaning: "Word meaning",
           meaningBtn: function (w) { return "Meaning of \u201c" + w + "\u201d"; },
           meaningShort: "Meaning",
@@ -4434,12 +4435,62 @@
             }
           }
         }, { passive: true });
+        /* Tap ANYWHERE on the Mushaf page — word, ayah marker, empty
+           area, line gaps, margins — toggles the widget overlay (top
+           search bar + bottom panel together). The tap does ONLY that:
+           no ayah menu/meaning/highlight/colour bar/native selection.
+           Capture-phase snapshot: if a layer (ayah menu, sheet, search/
+           index, colour menu, settings) was open when the tap began, the
+           tap belongs to that layer (e.g. empty tap closes the menu) and
+           must not toggle the widgets underneath — inner handlers may
+           close the layer before this bubble handler runs. */
+        var mushafLayerWasOpen = false;
+        function mushafAnyLayerOpen() {
+          return ["lineTools", "wordSheet", "mushafIndex", "hlColorMenu", "hlBar", "settingsPanel2"].some(function (id) {
+            var el = document.getElementById(id);
+            return el && !el.classList.contains("hidden");
+          });
+        }
+        sv.addEventListener("click", function () {
+          mushafLayerWasOpen = mushafAnyLayerOpen();
+        }, true);
         sv.addEventListener("click", function (e) {
           if (!isMushafView() || mushafJustSwiped) return;
           var t = e.target;
-          if (t && t.closest && t.closest(".qword, .ayah-end, button, a, input, select, textarea, .topbar")) return;
-          /* A tap on empty page area or the outer margin clears any
-             highlight too (this handler fields taps outside #surahBody). */
+          if (mushafLayerWasOpen) {
+            /* Tap belongs to the open layer: an empty/margin tap still
+               closes the ayah menu and clears highlights (as before),
+               it just must not toggle the widgets underneath. */
+            if (!(t && t.closest && t.closest(".qword, .ayah-end, button, a, input, select, textarea, #settingsPanel2"))) {
+              clearAllAyahHl(); clearLineSel();
+            }
+            return;
+          }
+          if (t && t.closest && t.closest("button, a, input, select, textarea, .topbar, #settingsPanel2")) return;
+          /* Empty-area tap also clears highlights (as before); a tap on a
+             word/marker only toggles the widgets and leaves highlights. */
+          if (!(t && t.closest && t.closest(".qword, .ayah-end"))) clearAllAyahHl();
+          toggleMushafPanel();
+        });
+        /* Dead zones that used to swallow page taps: the fixed top strips
+           (chrome when closed, top widgets when open) and the margins
+           outside #surahView. Non-button taps there toggle too; widget
+           buttons/inputs and open layers are untouched. */
+        ["mushafChrome", "mushafTopWidgets"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener("click", function (e) {
+            if (!isMushafView() || mushafJustSwiped || mushafAnyLayerOpen()) return;
+            if (e.target.closest && e.target.closest("button, a, input, select, textarea")) return;
+            toggleMushafPanel();
+          });
+        });
+        document.addEventListener("click", function (e) {
+          if (!isMushafView() || mushafJustSwiped) return;
+          var t = e.target;
+          if (!t || sv.contains(t)) return;
+          if (t.closest && t.closest("button, a, input, select, textarea, #mushafPanel, #mushafChrome, #mushafTopWidgets, #lineTools, #wordSheet, #mushafIndex, #hlColorMenu, #hlBar")) return;
+          if (mushafAnyLayerOpen()) { clearAllAyahHl(); clearLineSel(); return; }
           clearAllAyahHl();
           toggleMushafPanel();
         });
