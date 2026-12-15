@@ -163,8 +163,8 @@
       .page-jump input { width: 8.5rem; font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 0.7rem; background: var(--surface); color: var(--text); text-align: center; }
       #homePageInput { width: 8.5rem; }
       .page-err { width: 100%; text-align: center; color: var(--danger); font-size: 0.85rem; line-height: 1.8; margin: 0.25rem 0 0; }
-      .page-surah-head { text-align: center; margin: 1.25rem 0 0.75rem; padding: 0.9rem 5.6rem; border-radius: 0.35rem; }
-      .page-surah-head .font-quran { font-size: 1.7rem; line-height: 1.8; margin: 0; color: #ffffff; }
+      .page-surah-head { text-align: center; margin: 1.25rem 0 0.75rem; padding: 1.15rem 5.6rem; border-radius: 0.35rem; }
+      .page-surah-head .font-quran { font-size: 1.7rem; line-height: 1.5; margin: 0; transform: translateY(-0.22em); max-width: 100%; overflow-wrap: anywhere; color: #ffffff; }
       .page-surah-head p + p { margin: 0.25rem 0 0; font-size: 0.8rem; color: #dec491; }
       .pillbtn[disabled] { opacity: 0.45; cursor: default; }
 
@@ -269,9 +269,11 @@
       @media (max-width: 380px) { .mc-pill { padding: 0.3rem 0.6rem; font-size: 0.88rem; } .mc-icon { width: 40px; } .mp-audio .mp-listen span { max-width: 24vw; } }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.centered-short { text-align: center; text-align-last: center; } /* سطر قصير: يُوسَّط بفراغات طبيعية بدل مدّه للطرفين */
-      .mushaf-line.surah-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; text-align: center; color: #ffffff; font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 2; border: 1px solid #c9a227; outline: 1px solid rgba(201, 162, 39, 0.65); outline-offset: 3px; border-radius: 0.3rem; padding: 0.35rem 0.9rem; margin: 0.2rem 0; } /* شريط أسود مذهّب بعرض الصفحة، زخرفة عربية في الطرفين، وحجم ثابت (1.55rem) في كل السور — نفس مقاسات الشريط السابق حتى لا يتغير تخطيط الصفحة الثابت */
+      .mushaf-line.surah-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: calc(3.8rem + 2px); box-sizing: border-box; width: 100%; text-align: center; color: #ffffff; font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 2; border: 1px solid #c9a227; outline: 1px solid rgba(201, 162, 39, 0.65); outline-offset: 3px; border-radius: 0.3rem; padding: 0.35rem 0.9rem; margin: 0.2rem 0; } /* شريط أسود مذهّب بعرض الصفحة، زخرفة عربية في الطرفين، وحجم ثابت (1.55rem) في كل السور — نفس مقاسات الشريط السابق حتى لا يتغير تخطيط الصفحة الثابت */
       .mushaf-line.surah-head::before, .mushaf-line.surah-head::after { content: ""; flex: 0 1 auto; min-width: 0; width: 4.6rem; max-width: 22vw; height: 2.3rem; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23c9a227' stroke-width='2.4'><circle cx='50.0' cy='8.0' r='4.6'/><circle cx='79.7' cy='20.3' r='4.6'/><circle cx='92.0' cy='50.0' r='4.6'/><circle cx='79.7' cy='79.7' r='4.6'/><circle cx='50.0' cy='92.0' r='4.6'/><circle cx='20.3' cy='79.7' r='4.6'/><circle cx='8.0' cy='50.0' r='4.6'/><circle cx='20.3' cy='20.3' r='4.6'/><circle cx='50' cy='50' r='34'/><circle cx='50' cy='50' r='30.5' stroke-width='1.2'/></svg>") center / contain no-repeat; }
-      .mushaf-line.surah-head::after { transform: scaleX(-1); }
+      .mushaf-line.surah-head::before { justify-self: start; }
+      .mushaf-line.surah-head::after { transform: scaleX(-1); justify-self: end; }
+      .mushaf-line.surah-head .surah-title { text-align: center; white-space: nowrap; min-width: 0; line-height: 1; transform: translateY(-0.3em); } /* حبر العنوان كان نازلًا ~0.3em تحت مركز الشريط (قياس لقطة الهاتف) فرفعناه لمركز الحبر لا صندوق النص */
       .mushaf-line.basmala-line { text-align: center; text-align-last: center; color: var(--quran-color); font-size: var(--mushaf-size); line-height: 1.7; } /* البسملة ثابتة بتصميم واحد في كل السور: نفس لون وحجم الآيات (مثل بسملة الفاتحة)، لا ذهبية ولا أكبر */
       .mushaf-line .basmala-qcf { font-family: "QCF-P1", serif; }
       .mushaf-line.empty-line { min-height: 1em; }
@@ -415,9 +417,9 @@
       .gold-card { background: var(--gold-soft); }
       .gold-card h2 { color: var(--gold); }
       .shead { text-align: center; padding: 1.5rem 5.6rem; border-radius: 0.35rem; }
-      @media (max-width: 480px) { .shead { padding: 1.25rem 3.6rem; } .page-surah-head { padding: 0.9rem 3.8rem; } }
+      @media (max-width: 480px) { .shead { padding: 1.25rem 3.6rem; } .page-surah-head { padding: 1.15rem 3.8rem; } }
       .shead .kicker { font-size: 0.8rem; font-weight: 500; color: #dec491; margin: 0; }
-      .shead h1 { font-size: clamp(1.65rem, 7.5vw, 2.4rem); line-height: 1.5; margin: 0.25rem 0 0; font-weight: 400; color: #ffffff; }
+      .shead h1 { font-size: clamp(1.65rem, 7.5vw, 2.4rem); line-height: 1.35; margin: 0.45rem 0 0; transform: translateY(-0.2em); max-width: 100%; overflow-wrap: anywhere; font-weight: 400; color: #ffffff; }
       .shead .theme { margin: 0.25rem 0 0; font-size: 0.9rem; color: #e8dfc8; }
       .blocks { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
       .blocks button { display: flex; width: 100%; align-items: center; gap: 0.75rem; border-radius: 1rem; background: var(--surface-alt); border: 0; padding: 0.6rem 0.75rem; text-align: start; color: var(--text); }
@@ -4867,12 +4869,12 @@
         var html = '<section class="card mushaf-sheet" aria-label="verses"><div dir="rtl" id="versesBox" class="mushaf-page' + (fontWaiting ? " mushaf-waiting" : "") + '">';
         if (lines.topHead) {
           var topMeta = metaOf(lines.topHead);
-          html += '<div class="mushaf-line surah-head" dir="rtl">سورة ' + esc(topMeta.name) + "</div>";
+          html += '<div class="mushaf-line surah-head" dir="rtl"><span class="surah-title">سورة ' + esc(topMeta.name) + "</span></div>";
         }
         lines.forEach(function (ln) {
           if (ln.kind === "surah-head") {
             var meta = metaOf(ln.surah);
-            html += '<div class="mushaf-line surah-head" dir="rtl">سورة ' + esc(meta.name) + "</div>";
+            html += '<div class="mushaf-line surah-head" dir="rtl"><span class="surah-title">سورة ' + esc(meta.name) + "</span></div>";
           } else if (ln.kind === "basmala") {
             if (mushafFontsReady[1] && !mushafFontsFailed[1]) {
               html += '<div class="mushaf-line basmala-line" dir="rtl">' + BASMALA_QCF.map(function (g) { return '<span class="basmala-qcf">' + g + "</span>"; }).join(" ") + "</div>";
