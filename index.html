@@ -179,6 +179,18 @@
       /* ---------- تخطيط المصحف بالأسطر (15 سطرًا) ---------- */
       #versesBox.mushaf-page { --mushaf-size: clamp(0.8rem, 4vw, 1.6rem); }
       #versesBox.mushaf-page.mushaf-waiting { visibility: hidden; }
+      /* No native text selection / callout on Quran text (kills Android
+         selection handles + Chrome Tap-to-Search); long-press menu only.
+         Inputs stay selectable/editable. */
+      #versesBox .mushaf-line, #versesBox .ayah-text, .ayah-result .ayah-text,
+      .qword, .ayah-end, .ayah-num {
+        -webkit-user-select: none; user-select: none;
+        -webkit-touch-callout: none;
+      }
+      input, textarea, [contenteditable] {
+        -webkit-user-select: text; user-select: text;
+        -webkit-touch-callout: default;
+      }
       .mushaf-loading { display: flex; align-items: center; justify-content: center; min-height: 60vh; min-height: 60dvh; color: var(--dim); }
       .mushaf-line { font-family: var(--mushaf-font, "Amiri Quran"), serif; font-size: var(--mushaf-size); line-height: var(--mushaf-lh, 1.7); color: var(--quran-color); text-align: justify; text-align-last: justify; }
       section.card.mushaf-sheet { background: transparent; border: none; box-shadow: none; padding: 0; }
@@ -906,7 +918,7 @@
           setTajweed: "ألوان التجويد", tjOn: "تشغيل", tjOff: "إيقاف",
           tjNote: "تلوين أحكام التجويد في عرض السورة والعرض المتدفق فقط، من نص «القرآن الكريم المجود (ملون)» عبر AlQuran Cloud. وضع المصحف يبقى كما هو تمامًا بصفحته المدينة الدقيقة. مغلقة افتراضيًا حتى لا تشتت الحفظ.",
           setHl: "تظليل النص وتعليمه",
-          hlHelp: "للتظليل اضغط زرّ القلم في خيارات الآية أو اضغط على رقم الآية (داخل الدائرة) فتتظلّل كل الآية بلون واحد متّصل؛ ولاختيار لون التظليل اضغط ضغطة مطوّلة على زرّ القلم؛ ولإزالة التظليل اضغط ضغطة واحدة في أي مكان فاضي على الصفحة. ولتحديد الآية كلها (مثلًا لنسخها) اضغط ضغطة مطوّلة على أي كلمة فيها.",
+          hlHelp: "اضغط ضغطة مطوّلة على أي كلمة لتظهر خيارات الآية؛ منها زرّ القلم للتظليل (ضغطة مطوّلة على القلم لاختيار اللون)، وزرّ المعنى لمعنى الكلمة. ولإزالة التظليل اضغط ضغطة واحدة في أي مكان فاضي على الصفحة.",
           clearHl: "مسح كل تظليل هذه السورة",
           reset: "استعادة الافتراضي",
           preview: "معاينة",
@@ -1065,7 +1077,7 @@
           setTajweed: "Tajweed colours", tjOn: "On", tjOff: "Off",
           tjNote: "Colour-codes tajweed rules in the surah and flowing views only, from the AlQuran Cloud tajweed edition. Mushaf mode stays exactly as it is, with its precise Madani page. Off by default so it never distracts memorization.",
           setHl: "Highlighting & marking text",
-          hlHelp: "To highlight, tap the pen button in the verse options or tap the verse number (inside the circle) and the whole verse is marked in one continuous colour; long-press the pen button to choose the highlight colour; tap once on empty page area to clear a highlight. To select a whole verse (for example to copy it), long-press any word in it.",
+          hlHelp: "Long-press any word to open the verse options; there the pen button highlights (long-press the pen to choose the colour) and the Meaning button shows the word meaning. Tap once on empty page area to clear a highlight.",
           clearHl: "Clear all highlights in this surah",
           reset: "Reset to defaults",
           preview: "Preview",
@@ -3451,7 +3463,7 @@
               if (hlMenuTarget.btn) hlMenuTarget.btn.classList.add("marked");
             } else {
               /* Not highlighted: only remember the colour (for the next
-                 pen tap / ayah-end tap); picking a colour never
+                 pen tap); picking a colour never
                  highlights by itself. */
               hlColor = c;
               try { localStorage.setItem("holyquran-hl-color", c); } catch (e) {}
@@ -3824,11 +3836,9 @@
               if (lw && surahBody.contains(lw) && lw.closest(".mushaf-line")) {
                 var sW = Number(lw.getAttribute("data-surah")), aW = Number(lw.getAttribute("data-ayah"));
                 if (lw.classList && lw.classList.contains("ayah-end")) {
-                  /* Tapping the ayah-end number (the number inside the
-                     circle) highlights the WHOLE ayah, not just the
-                     number. It does NOT open the options menu — the
-                     menu appears only on a long-press on a word. */
-                  toggleAyahMark(sW, aW);
+                  /* Single tap on the ayah-end number: nothing happens
+                     (no highlight, no menu). Highlighting is only via
+                     the pen inside the long-press ayah menu. */
                   return;
                 }
                 /* Single tap on a word: nothing opens — no options menu,
@@ -3840,12 +3850,9 @@
               // Tap on ayah text: show/hide that ayah's tools (Mushaf flow)
               var at = e.target.closest ? e.target.closest(".ayah-text") : null;
               if (at && surahBody.contains(at)) {
-                /* Single tap on ayah text/word opens nothing (menu and
-                   meaning are long-press only) and does not clear a
-                   highlight. Tapping the ayah number still toggles the
-                   whole-ayah highlight. */
-                var numEl = e.target.closest ? e.target.closest(".ayah-num") : null;
-                if (numEl) toggleAyahMark(wrapSurah(at), Number(at.getAttribute("data-ayah")));
+                /* Single tap on ayah text/word/number opens nothing
+                   (menu and meaning are long-press only), does not
+                   highlight, and does not clear a highlight. */
                 return;
               }
               /* A single tap on empty page area clears every highlight
@@ -3900,8 +3907,7 @@
                    word's meaning is NOT shown automatically; it is
                    reached via the menu's «المعنى» button. In Mushaf
                    lines it also SELECTS the whole ayah (tan tint) so it
-                   can be copied. Highlighting is the pen button / the
-                   ayah-end number, not the long-press. */
+                   can be copied. Highlighting is only the pen inside this menu. */
                 var sLp = wrapSurah(w), aLp = Number(w.getAttribute("data-ayah"));
                 lineSelWord = { word: w.getAttribute("data-word"), s: sLp, a: aLp };
                 if (sLp && aLp) {
@@ -3917,18 +3923,8 @@
                 clearPress();
               }, 550);
             } else if (nb) {
-              var an = nb.getAttribute("data-ayah") ? Number(nb.getAttribute("data-ayah")) : null;
-              if (an === null) {
-                var host = nb.closest ? nb.closest(".ayah-text") : null;
-                an = host ? Number(host.getAttribute("data-ayah")) : null;
-              }
-              pressTimer = setTimeout(function () {
-                longFired = true;
-                var sel = window.getSelection(); if (sel) sel.removeAllRanges();
-                hideHlBar();
-                if (an) showAyahSabab(wrapSurah(nb), an);
-                clearPress();
-              }, 550);
+              /* Long-press on the ayah-end number: nothing pops up.
+                 Asbab etc. live inside the long-press-on-a-word menu. */
             } else {
               /* Flowing view: the ayah text has no per-word spans, so a
                  long-press on it opens that ayah's tools (expand the
@@ -3974,6 +3970,9 @@
             /* Suppress the browser callout/selection menu only; the
                meaning never appears from the long-press itself. */
             e.preventDefault();
+          });
+          vb.addEventListener("selectstart", function (e) {
+            if (!(e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
           });
           vb.addEventListener("click", function (e) {
             if (longFired) { e.preventDefault(); e.stopPropagation(); longFired = false; }
@@ -5485,24 +5484,15 @@
         hideHlBar();
       }
       document.addEventListener("selectionchange", function () {
+        /* Native selection on Quran text is disabled: never show the
+           selection highlight bar, and clear any selection that still
+           forms inside the reading text (inputs are untouched). */
+        hideHlBar();
         var sel = window.getSelection();
-        if (!sel || sel.isCollapsed || (!current && !currentPage)) { if (!sel || sel.isCollapsed) hideHlBar(); return; }
-        var range = sel.getRangeAt(0);
-        var box = document.getElementById("versesBox");
-        if (!box || !box.contains(range.commonAncestorContainer)) { hideHlBar(); return; }
-        lastRange = range.cloneRange();
-        var rect = range.getBoundingClientRect();
-        renderHlBar();
-        var hlBarWasHidden = hlBar.classList.contains("hidden");
-        hlBar.classList.remove("hidden");
-        if (hlBarWasHidden) openBackLayer("hlBar", hideHlBar, "view");
-        var bw = hlBar.offsetWidth, bh = hlBar.offsetHeight;
-        var x = rect.left + rect.width / 2 - bw / 2;
-        x = Math.max(8, Math.min(x, window.innerWidth - bw - 8));
-        var y = rect.top - bh - 10;
-        if (y < 8) y = rect.bottom + 10;
-        hlBar.style.left = x + "px";
-        hlBar.style.top = y + "px";
+        if (!sel || sel.isCollapsed || !sel.anchorNode) return;
+        var node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
+        if (node && node.closest && node.closest("#versesBox, .ayah-text, .mushaf-line") &&
+            !node.closest("input, textarea, [contenteditable]")) sel.removeAllRanges();
       });
       document.addEventListener("mousedown", function (e) {
         if (!hlBar.classList.contains("hidden") && !hlBar.contains(e.target)) hideHlBar();
