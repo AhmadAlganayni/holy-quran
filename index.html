@@ -599,6 +599,10 @@
         .install-icon { width: 2.6rem; height: 2.6rem; }
         .install-title { font-size: 1.05rem; }
       }
+    
+      .offline-bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin: 0.4rem 0; }
+      .offline-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+      .offline-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 200; max-width: min(92vw, 30rem); background: #1c1a14; color: #f3ead0; border: 1px solid rgba(212,175,55,.55); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.95rem; line-height: 1.6; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
     </style>
   </head>
   <body>
@@ -929,6 +933,14 @@
           setQuranSize: "حجم خط الآيات", setQuranColor: "لون خط الآيات",
           qcDefault: "افتراضي", qcGreen: "أخضر غامق", qcBrown: "بني", qcNavy: "كحلي", qcCharcoal: "فحمي", qcBlack: "أسود",
           setUiFont: "حجم خط الواجهة", uiNormal: "عادي", uiLarge: "كبير", setReciter: "القارئ",
+          setOffline: "الموارد بدون إنترنت", dlResources: "تنزيل كل الموارد", dlPause: "إيقاف مؤقت", dlResume: "استئناف التنزيل",
+          dlReady: "كل الموارد جاهزة بدون إنترنت ✓", dlFailed: "تعذّر تنزيل بعض الموارد — اضغط للاستئناف والمحاولة مجددًا",
+          dlWaiting: "ستنزَّل الموارد تدريجيًا في الخلفية (الصفحات والخطوط والتفسير والمعاني) دون أن تعطّل القراءة.",
+          dlProgress: function (d, t, pc) { return "جارٍ تنزيل الموارد في الخلفية… " + pc + "٪ (" + d + " من " + t + ")"; },
+          dlAudio: "تنزيل صوت هذا القارئ", dlAudioDel: "حذف صوت هذا القارئ", dlAudioNote: "الصوتيات لا تُنزَّل تلقائيًا. تنزيل قارئ كامل يقارب ١ جيجابايت؛ نزّله فقط إن أردت الاستماع دون إنترنت.",
+          dlAudioProgress: function (d, t, pc) { return "جارٍ تنزيل الصوت… " + pc + "٪ (" + d + " من " + t + ")"; },
+          dlAudioReady: "صوت هذا القارئ محفوظ ويعمل دون إنترنت ✓",
+          audioOffline: "الصوت غير محفوظ على الجهاز. شغّل البيانات أو الإنترنت للاستماع، أو نزّل صوت القارئ من التخصيص.",
           setTajweed: "ألوان التجويد", tjOn: "تشغيل", tjOff: "إيقاف",
           tjNote: "تلوين أحكام التجويد في عرض السورة والعرض المتدفق فقط، من نص «القرآن الكريم المجود (ملون)» عبر AlQuran Cloud. وضع المصحف يبقى كما هو تمامًا بصفحته المدينة الدقيقة. مغلقة افتراضيًا حتى لا تشتت الحفظ.",
           setHl: "تظليل النص وتعليمه",
@@ -1088,6 +1100,14 @@
           setQuranSize: "Verse font size", setQuranColor: "Verse text color",
           qcDefault: "Default", qcGreen: "Deep green", qcBrown: "Brown", qcNavy: "Navy", qcCharcoal: "Charcoal", qcBlack: "Black",
           setUiFont: "Interface font size", uiNormal: "Normal", uiLarge: "Large", setReciter: "Reciter",
+          setOffline: "Offline resources", dlResources: "Download all resources", dlPause: "Pause", dlResume: "Resume download",
+          dlReady: "All resources ready offline ✓", dlFailed: "Some resources failed — tap to resume and retry",
+          dlWaiting: "Resources download gradually in the background (pages, fonts, tafsir, meanings) without blocking reading.",
+          dlProgress: function (d, t, pc) { return "Downloading resources in background… " + pc + "% (" + d + " of " + t + ")"; },
+          dlAudio: "Download this reciter's audio", dlAudioDel: "Delete this reciter's audio", dlAudioNote: "Audio is not auto-downloaded. A full reciter is about 1 GB; download only if you want offline listening.",
+          dlAudioProgress: function (d, t, pc) { return "Downloading audio… " + pc + "% (" + d + " of " + t + ")"; },
+          dlAudioReady: "This reciter's audio is saved and works offline ✓",
+          audioOffline: "This audio is not saved on the device. Turn on data/internet to listen, or download the reciter from Customize.",
           setTajweed: "Tajweed colours", tjOn: "On", tjOff: "Off",
           tjNote: "Colour-codes tajweed rules in the surah and flowing views only, from the AlQuran Cloud tajweed edition. Mushaf mode stays exactly as it is, with its precise Madani page. Off by default so it never distracts memorization.",
           setHl: "Highlighting & marking text",
@@ -2214,7 +2234,21 @@
         var cached = tadabburCache[key] || lsGet("holyquran-tadabbur-" + key);
         if (cached) { tadabburCache[key] = cached; render("ok", cached); return; }
         render("loading", "");
-        fetch("https://api.quran.com/api/v4/tafsirs/" + sourceId + "/by_ayah/" + s + ":" + ayahNum)
+        var chapterUrl = "https://api.quran.com/api/v4/tafsirs/" + sourceId + "/by_chapter/" + s + "?per_page=300";
+        var fromChapter = window.caches ? caches.match(chapterUrl).then(function (hit) {
+          if (!hit) return null;
+          return hit.clone().json().then(function (json) {
+            var row = (json.tafsirs || []).filter(function (r) { return r.verse_key === s + ":" + ayahNum; })[0];
+            return row ? tadabburText(row.text) : null;
+          }).catch(function () { return null; });
+        }).catch(function () { return null; }) : Promise.resolve(null);
+        fromChapter.then(function (chapterText) {
+          if (chapterText) {
+            tadabburCache[key] = chapterText;
+            if (wordSheet && !wordSheet.classList.contains("hidden") && sheetPanel.querySelector(".sh-switch")) render("ok", chapterText);
+            return;
+          }
+          fetch("https://api.quran.com/api/v4/tafsirs/" + sourceId + "/by_ayah/" + s + ":" + ayahNum)
           .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
           .then(function (json) {
             var text = tadabburText(json && json.tafsir && json.tafsir.text);
@@ -2230,6 +2264,7 @@
             if (!sheetPanel.querySelector(".sh-switch")) return;
             render("err", "");
           });
+        });
       }
 
       function T() { return UI[lang]; }
@@ -2355,6 +2390,9 @@
           '<select id="reciterSelect" class="reciter-select" aria-label="' + esc(t.setReciter) + '">' +
           RECITERS.map(function (r) { return '<option value="' + r.id + '"' + (reciter === r.id ? " selected" : "") + ">" + esc(r.name[lang]) + "</option>"; }).join("") +
           "</select></div>";
+        // الموارد بدون إنترنت + صوت القارئ
+        h += '<div class="set-group"><span class="set-lbl">' + esc(t.setOffline) + '</span>' +
+          '<div id="offlineBox">' + offlineBoxHTML() + '</div></div>';
         // التظليل
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setHl) + '</span><p class="set-note">' + esc(t.hlHelp) + "</p>" +
           '<div class="reset-row"><button type="button" class="segbtn" id="clearHlBtn">' + esc(t.clearHl) + "</button>" +
@@ -2417,6 +2455,18 @@
             if (RECITERS.some(function (r) { return r.id === s.value; })) { reciter = s.value; saveReciter(); }
             if (playingAyah !== null) stopAudio();
           });
+        });
+        document.querySelectorAll("#settingsPanel [data-offline-dl], #settingsPanel2 [data-offline-dl]").forEach(function (b) {
+          b.addEventListener("click", function () { startResourceDownload(true); });
+        });
+        document.querySelectorAll("#settingsPanel [data-offline-pause], #settingsPanel2 [data-offline-pause]").forEach(function (b) {
+          b.addEventListener("click", function () { offlineState.paused = !offlineState.paused; refreshOfflineBox(); });
+        });
+        document.querySelectorAll("#settingsPanel [data-audio-dl], #settingsPanel2 [data-audio-dl]").forEach(function (b) {
+          b.addEventListener("click", function () { startAudioDownload(reciter); });
+        });
+        document.querySelectorAll("#settingsPanel [data-audio-del], #settingsPanel2 [data-audio-del]").forEach(function (b) {
+          b.addEventListener("click", function () { deleteAudioDownload(reciter); });
         });
         document.querySelectorAll("#settingsPanel #clearHlBtn, #settingsPanel2 #clearHlBtn").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -3564,15 +3614,37 @@
         if (!ay) return;
         repeatCount = 0;
         audioPaused = false;
-        audio.src = "https://cdn.islamic.network/quran/audio/128/ar." + reciter + "/" + ay.globalNumber + ".mp3";
+        var audioUrl = "https://cdn.islamic.network/quran/audio/128/ar." + reciter + "/" + ay.globalNumber + ".mp3";
+        if (!navigator.onLine) {
+          var selfPlay = function (cached) {
+            if (!cached) { showAudioOfflineMsg(); return; }
+            playAyahNow(s, a, audioUrl);
+          };
+          if (window.caches) caches.match(audioUrl).then(selfPlay).catch(function () { selfPlay(false); });
+          else selfPlay(false);
+          return;
+        }
+        playAyahNow(s, a, audioUrl);
+      }
+      function playAyahNow(s, a, audioUrl) {
+        audio.src = audioUrl;
         playingAyah = a;
         playingSurah = s;
         refreshPlayButtons();
         var stopBtn = document.getElementById("stopAudioBtn");
         if (stopBtn) stopBtn.classList.remove("hidden");
         var p = audio.play();
-        if (p && p.catch) p.catch(function () { playingAyah = null; playingSurah = null; audioPaused = false; refreshPlayButtons(); });
+        if (p && p.catch) p.catch(function () {
+          playingAyah = null; playingSurah = null; audioPaused = false; refreshPlayButtons();
+          if (!navigator.onLine) showAudioOfflineMsg();
+        });
       }
+      audio.addEventListener("error", function () {
+        if (playingAyah !== null && !navigator.onLine) {
+          playingAyah = null; playingSurah = null; audioPaused = false;
+          refreshPlayButtons(); showAudioOfflineMsg();
+        }
+      });
       audio.addEventListener("pause", function () {
         if (playingAyah !== null && !audioPaused && !audio.ended && audio.currentTime > 0) {
           audioPaused = true;
@@ -3693,9 +3765,227 @@
         else setTimeout(run, 400);
       }
       var bulkSurahStarted = false;
+
+      /* ---------- الموارد بدون إنترنت (v48) ----------
+         التطبيق الخفيف يعمل فورًا؛ الموارد تُنزَّل تدريجيًا في الخلفية
+         (الأقرب لصفحة المستخدم أولًا) على البيانات أو الواي فاي، وتُستأنف
+         عبر الجلسات من Cache Storage ولا تُمسح مع تحديثات التطبيق.
+         الصوتيات مستثناة من التنزيل التلقائي: خيار تنزيل لكل قارئ. */
+      var OFFLINE_CACHES = { shell: "holy-quran-resources", fonts: "holy-quran-fonts", data: "holy-quran-data", audio: "holy-quran-audio" };
+      var offlineState = { running: false, paused: false, done: 0, total: 0, failed: 0, complete: false };
+      var audioDlState = { running: false, reciter: null, done: 0, total: 6236, failed: 0, completeFor: {} };
+      function showAudioOfflineMsg() {
+        var old = document.getElementById("offlineToast");
+        if (old) old.remove();
+        var el = document.createElement("div");
+        el.id = "offlineToast"; el.className = "offline-toast"; el.setAttribute("role", "alert");
+        el.textContent = T().audioOffline;
+        document.body.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.remove(); }, 6000);
+      }
+      function offlineBoxHTML() {
+        var t = T(), h = "";
+        var pc = offlineState.total ? Math.floor(offlineState.done * 100 / offlineState.total) : 0;
+        if (offlineState.complete) h += '<p class="set-note">' + esc(t.dlReady) + "</p>";
+        else if (offlineState.running) h += '<p class="set-note">' + esc(t.dlProgress(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
+          '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
+        else if (offlineState.failed) h += '<p class="set-note">' + esc(t.dlFailed) + "</p>";
+        else h += '<p class="set-note">' + esc(t.dlWaiting) + "</p>";
+        h += '<div class="reset-row">';
+        if (!offlineState.complete && !offlineState.running)
+          h += '<button type="button" class="segbtn" data-offline-dl="1">' + esc(offlineState.done ? t.dlResume : t.dlResources) + "</button>";
+        if (offlineState.running)
+          h += '<button type="button" class="segbtn" data-offline-pause="1">' + esc(offlineState.paused ? t.dlResume : t.dlPause) + "</button>";
+        h += "</div>";
+        var apc = Math.floor(audioDlState.done * 100 / audioDlState.total);
+        h += '<p class="set-note">' + esc(t.dlAudioNote) + "</p>";
+        if (audioDlState.completeFor[reciter]) h += '<p class="set-note">' + esc(t.dlAudioReady) + "</p>";
+        else if (audioDlState.running && audioDlState.reciter === reciter)
+          h += '<p class="set-note">' + esc(t.dlAudioProgress(num(audioDlState.done), num(audioDlState.total), num(apc))) + "</p>" +
+            '<div class="offline-bar"><i style="width:' + apc + '%"></i></div>';
+        h += '<div class="reset-row">';
+        if (!audioDlState.running)
+          h += '<button type="button" class="segbtn" data-audio-dl="1">' + esc(t.dlAudio) + "</button>" +
+               '<button type="button" class="segbtn" data-audio-del="1">' + esc(t.dlAudioDel) + "</button>";
+        h += "</div>";
+        return h;
+      }
+      function refreshOfflineBox() {
+        document.querySelectorAll("#offlineBox").forEach(function (el) { el.innerHTML = offlineBoxHTML(); });
+        bindOfflineButtons();
+      }
+      function bindOfflineButtons() {
+        document.querySelectorAll("[data-offline-dl]").forEach(function (b) {
+          b.onclick = function () { startResourceDownload(true); };
+        });
+        document.querySelectorAll("[data-offline-pause]").forEach(function (b) {
+          b.onclick = function () { offlineState.paused = !offlineState.paused; refreshOfflineBox(); };
+        });
+        document.querySelectorAll("[data-audio-dl]").forEach(function (b) {
+          b.onclick = function () { startAudioDownload(reciter); };
+        });
+        document.querySelectorAll("[data-audio-del]").forEach(function (b) {
+          b.onclick = function () { deleteAudioDownload(reciter); };
+        });
+      }
+      function resourceList() {
+        var items = [], seen = {};
+        function add(url, cache) {
+          var abs = new URL(url, location.href).href;
+          if (seen[abs]) return; seen[abs] = 1;
+          items.push({ url: abs, cache: cache });
+        }
+        ["./", "./index.html", "./emblem.png", "./manifest.webmanifest", "./icon-192.png?v=40", "./icon-512.png?v=40"]
+          .forEach(function (u) { add(u, OFFLINE_CACHES.shell); });
+        add("https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap", OFFLINE_CACHES.fonts);
+        var centre = (currentPage && currentPage.number) || lastMushafPage || 1;
+        var pages = [];
+        for (var p = 1; p <= 604; p++) pages.push(p);
+        pages.sort(function (a, b) { return Math.abs(a - centre) - Math.abs(b - centre) || a - b; });
+        pages.forEach(function (n) {
+          add("https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p" + n + ".woff2", OFFLINE_CACHES.fonts);
+          add("https://api.quran.com/api/v4/verses/by_page/" + n + "?words=true&word_fields=text_uthmani,code_v2", OFFLINE_CACHES.data);
+          add(API + "/page/" + n + "/quran-uthmani", OFFLINE_CACHES.data);
+        });
+        add(API + "/quran/quran-uthmani", OFFLINE_CACHES.data);
+        for (var s2 = 1; s2 <= 114; s2++) {
+          add(API + "/surah/" + s2 + "/editions/quran-uthmani", OFFLINE_CACHES.data);
+          add(API + "/surah/" + s2 + "/editions/quran-uthmani,en.sahih", OFFLINE_CACHES.data);
+          add(API + "/surah/" + s2 + "/ar.muyassar", OFFLINE_CACHES.data);
+          add(API + "/surah/" + s2 + "/en.sahih", OFFLINE_CACHES.data);
+          add(API + "/surah/" + s2 + "/quran-tajweed", OFFLINE_CACHES.data);
+          add("https://api.quran.com/api/v4/tafsirs/91/by_chapter/" + s2 + "?per_page=300", OFFLINE_CACHES.data);
+          add("https://api.quran.com/api/v4/tafsirs/14/by_chapter/" + s2 + "?per_page=300", OFFLINE_CACHES.data);
+        }
+        return items;
+      }
+      function cachedUrlSets() {
+        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v48"];
+        return Promise.all(names.map(function (name) {
+          return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
+            var set = {};
+            reqs.forEach(function (r) { set[r.url] = 1; });
+            return set;
+          }).catch(function () { return {}; });
+        })).then(function (sets) {
+          var all = {};
+          sets.forEach(function (set) { Object.keys(set).forEach(function (u) { all[u] = 1; }); });
+          return all;
+        });
+      }
+      function downloadOne(item, opaque) {
+        var attempt = function (left) {
+          return fetch(item.url, opaque ? { mode: "no-cors" } : undefined).then(function (res) {
+            if (!res || (!res.ok && res.type !== "opaque")) throw new Error("http " + (res && res.status));
+            return caches.open(item.cache).then(function (c) { return c.put(item.url, res); });
+          }).catch(function (e) {
+            if (left > 0) return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return attempt(left - 1); });
+            throw e;
+          });
+        };
+        return attempt(2);
+      }
+      function runDownloadQueue(items, state, concurrency, opaque, onTick) {
+        return cachedUrlSets().then(function (have) {
+          var queue = items.filter(function (it) { return !have[it.url]; });
+          state.done = items.length - queue.length;
+          state.total = items.length;
+          state.failed = 0;
+          if (onTick) onTick();
+          var idx = 0;
+          function worker() {
+            if (idx >= queue.length) return Promise.resolve();
+            if (state.paused) return new Promise(function (r) { setTimeout(r, 600); }).then(worker);
+            var item = queue[idx++];
+            return downloadOne(item, opaque).then(function () { state.done++; },
+              function () { state.failed++; }).then(function () {
+                if (onTick && (state.done + state.failed) % 5 === 0) onTick();
+                return worker();
+              });
+          }
+          var workers = [];
+          for (var i = 0; i < concurrency; i++) workers.push(worker());
+          return Promise.all(workers);
+        });
+      }
+      function startResourceDownload(manual) {
+        if (offlineState.running || !window.caches) return Promise.resolve(false);
+        var conn = navigator.connection;
+        if (!manual && conn && conn.saveData) { refreshOfflineBox(); return Promise.resolve(false); }
+        offlineState.running = true; offlineState.paused = false; offlineState.complete = false;
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+        refreshOfflineBox();
+        var items = resourceList();
+        return runDownloadQueue(items, offlineState, 3, false, refreshOfflineBox).then(function () {
+          /* Google Fonts woff2 files referenced by the cached CSS */
+          return caches.match(items[6].url).then(function (hit) {
+            if (!hit) return null;
+            return hit.clone().text().then(function (css) {
+              var urls = [], m, re = /url\((https:[^)]+)\)/g;
+              while ((m = re.exec(css))) urls.push({ url: m[1], cache: OFFLINE_CACHES.fonts });
+              return runDownloadQueue(urls, { done: 0, total: urls.length, failed: 0, paused: false }, 3, false, null);
+            }).catch(function () { return null; });
+          }).catch(function () { return null; });
+        }).then(function () {
+          offlineState.running = false;
+          offlineState.complete = offlineState.failed === 0;
+          try { lsSet("holyquran-offline-complete", offlineState.complete ? "1" : "0"); } catch (e) {}
+          refreshOfflineBox();
+          return offlineState.complete;
+        }).catch(function () {
+          offlineState.running = false; refreshOfflineBox(); return false;
+        });
+      }
+      function scheduleOfflineResources() {
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+        var go = function () { startResourceDownload(false); };
+        window.addEventListener("appinstalled", go);
+        setTimeout(go, 3500); /* light app first; resources follow gradually */
+      }
+      function audioItemsFor(rec) {
+        var items = [];
+        for (var g = 1; g <= 6236; g++)
+          items.push({ url: "https://cdn.islamic.network/quran/audio/128/ar." + rec + "/" + g + ".mp3", cache: OFFLINE_CACHES.audio });
+        return items;
+      }
+      function startAudioDownload(rec) {
+        if (audioDlState.running || !window.caches) return Promise.resolve(false);
+        audioDlState.running = true; audioDlState.reciter = rec; audioDlState.done = 0; audioDlState.failed = 0;
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+        refreshOfflineBox();
+        return runDownloadQueue(audioItemsFor(rec), audioDlState, 3, true, refreshOfflineBox).then(function () {
+          audioDlState.running = false;
+          if (audioDlState.failed === 0) audioDlState.completeFor[rec] = true;
+          refreshOfflineBox();
+          return audioDlState.failed === 0;
+        }).catch(function () { audioDlState.running = false; refreshOfflineBox(); return false; });
+      }
+      function deleteAudioDownload(rec) {
+        if (!window.caches) return Promise.resolve(false);
+        return caches.open(OFFLINE_CACHES.audio).then(function (c) {
+          return Promise.all(audioItemsFor(rec).map(function (it) { return c.delete(it.url); }));
+        }).then(function () {
+          delete audioDlState.completeFor[rec];
+          if (audioDlState.reciter === rec) audioDlState.done = 0;
+          refreshOfflineBox(); return true;
+        }).catch(function () { return false; });
+      }
+      function refreshAudioComplete() {
+        if (!window.caches) return;
+        caches.open(OFFLINE_CACHES.audio).then(function (c) { return c.keys(); }).then(function (reqs) {
+          var counts = {};
+          reqs.forEach(function (r) {
+            var m = r.url.match(/\/ar\.([^/]+)\/\d+\.mp3$/);
+            if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
+          });
+          Object.keys(counts).forEach(function (rec) { if (counts[rec] >= 6236) audioDlState.completeFor[rec] = true; });
+          refreshOfflineBox();
+        }).catch(function () {});
+      }
       function startBulkSurahPrefetch() {
         if (bulkSurahStarted) return;
         bulkSurahStarted = true;
+        return; /* v48: resource download manager covers all surahs */
         var conn = navigator.connection;
         if (conn && conn.saveData) return; /* respect data saver */
         var n = 1;
@@ -5872,7 +6162,7 @@
       if (bootHash) {
         try { history.pushState(backNextState(null), "", bootHash); } catch (e) {}
       }
-      startBulkSurahPrefetch();
+      scheduleOfflineResources(); refreshAudioComplete();
     </script>
     <script>
       /* ---------- تثبيت التطبيق على الشاشة الرئيسية ----------
