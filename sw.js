@@ -5,7 +5,7 @@
    user downloaded stays on the phone. Audio is excluded from the auto
    download: it is served cache-first only if the user downloaded that
    reciter; otherwise it streams from the network. */
-var CACHE = 'holy-quran-v48';
+var CACHE = 'holy-quran-v49';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';

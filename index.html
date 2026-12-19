@@ -937,6 +937,7 @@
           dlReady: "كل الموارد جاهزة بدون إنترنت ✓", dlFailed: "تعذّر تنزيل بعض الموارد — اضغط للاستئناف والمحاولة مجددًا",
           dlWaiting: "ستنزَّل الموارد تدريجيًا في الخلفية (الصفحات والخطوط والتفسير والمعاني) دون أن تعطّل القراءة.",
           dlProgress: function (d, t, pc) { return "جارٍ تنزيل الموارد في الخلفية… " + pc + "٪ (" + d + " من " + t + ")"; },
+          dlPaused: function (d, t, pc) { return "التنزيل متوقف مؤقتًا — " + pc + "٪ (" + d + " من " + t + ")"; },
           dlAudio: "تنزيل صوت هذا القارئ", dlAudioDel: "حذف صوت هذا القارئ", dlAudioNote: "الصوتيات لا تُنزَّل تلقائيًا. تنزيل قارئ كامل يقارب ١ جيجابايت؛ نزّله فقط إن أردت الاستماع دون إنترنت.",
           dlAudioProgress: function (d, t, pc) { return "جارٍ تنزيل الصوت… " + pc + "٪ (" + d + " من " + t + ")"; },
           dlAudioReady: "صوت هذا القارئ محفوظ ويعمل دون إنترنت ✓",
@@ -1104,6 +1105,7 @@
           dlReady: "All resources ready offline ✓", dlFailed: "Some resources failed — tap to resume and retry",
           dlWaiting: "Resources download gradually in the background (pages, fonts, tafsir, meanings) without blocking reading.",
           dlProgress: function (d, t, pc) { return "Downloading resources in background… " + pc + "% (" + d + " of " + t + ")"; },
+          dlPaused: function (d, t, pc) { return "Download paused — " + pc + "% (" + d + " of " + t + ")"; },
           dlAudio: "Download this reciter's audio", dlAudioDel: "Delete this reciter's audio", dlAudioNote: "Audio is not auto-downloaded. A full reciter is about 1 GB; download only if you want offline listening.",
           dlAudioProgress: function (d, t, pc) { return "Downloading audio… " + pc + "% (" + d + " of " + t + ")"; },
           dlAudioReady: "This reciter's audio is saved and works offline ✓",
@@ -3787,9 +3789,13 @@
         var t = T(), h = "";
         var pc = offlineState.total ? Math.floor(offlineState.done * 100 / offlineState.total) : 0;
         if (offlineState.complete) h += '<p class="set-note">' + esc(t.dlReady) + "</p>";
+        else if (offlineState.paused && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
+          '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
         else if (offlineState.running) h += '<p class="set-note">' + esc(t.dlProgress(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
           '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
         else if (offlineState.failed) h += '<p class="set-note">' + esc(t.dlFailed) + "</p>";
+        else if (offlineState.done && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
+          '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
         else h += '<p class="set-note">' + esc(t.dlWaiting) + "</p>";
         h += '<div class="reset-row">';
         if (!offlineState.complete && !offlineState.running)
@@ -3860,7 +3866,7 @@
         return items;
       }
       function cachedUrlSets() {
-        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v48"];
+        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v49", "holy-quran-v48"];
         return Promise.all(names.map(function (name) {
           return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
             var set = {};
