@@ -35,18 +35,19 @@
         font-weight: 400;
         font-style: normal;
         font-display: block;
-        /* استثناء ثلاث علامات رسمها في هذا الخط قرصٌ مزخرف ضخم بدل
-           العلامة الصغيرة: ۟ U+06DF وۣ U+06E3 و۫ U+06EB — تُرسم
-           من وجه Amiri Quran المصغّر أسفله. النص نفسه لا يتغير. */
-        unicode-range: U+0000-06DE, U+06E0-06E2, U+06E4-06EA, U+06EC-10FFFF;
+        /* استثناء علامات رسمها في هذا الخط قرصٌ مزخرف ضخم بدل العلامة
+           الصغيرة: ٲ U+0672 (ألف التجويد الخنجرية في ذَٲلِكَ وٱلصِّرَٲطَ)
+           و۟ U+06DF وۣ U+06E3 و۫ U+06EB — تُرسم من وجه Amiri Quran
+           المصغّر أسفله (ٲ برسم الألف الخنجرية ٰ). النص نفسه لا يتغير. */
+        unicode-range: U+0000-0671, U+0673-06DE, U+06E0-06E2, U+06E4-06EA, U+06EC-10FFFF;
       }
       @font-face {
         font-family: "UthmanicHafs";
-        src: url("data:font/woff2;base64,d09GMgABAAAAAAN8AA8AAAAABpAAAAMmAAEAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGhobIBwwBmAARBEICoM0glYBNgIkAxALDgAEIAWEAgcgDAcbHgUArgpsOlzii1IsZkNji3UM07j7h/RNFq3x8LUfv3N398lXRCSpJPXq7SeGENWyR4YOyaMlGtk0JH//My7/QRzNA9gGorPNcdmhbh1tb0Sw814w87CwSvOABuDjkW3qZvcgFUEUUCIJx0XppDGmtXlq27TG9tOU3P9VsIV//pZaFgV8PhDtuP2DdFiAx2llYcTXOQ8/2DaggY5kADqb17SpF5py3PAiAv2AkBRZRhboNZkUYuPm2lbAK9ABBHrNEw+F+Rz7mIeGQXqHrHqQ4kn7JVXEoop0OXUCO+Z+HJacRlcq07mfs65VlcNj/bb+2Yz7O0+zNc8jIO6ncUyHQ0LGaCiB0dAWAa1Won5bf6x/dqKn+DXr1/RfEyEAhOgYBmrQjwbHgGsYDowGSELqDKeUyn5iZUgYCrr9AaLnOmlmjAIn7/Bldpxdp+tBpx35zG+qByLrTISYYT/lzXiXl6zyLJ6Ws9c43ktitACtO/wiguUu/j3mo09iPzJP/5bVlkWX4Rxf5nQusqOttaO9NWibsP11+su9m/IfLxhMiFrMGTvspNbK3N/28r7mYy3eiBxJnPpoSK3kp1yhEUxWaIWMXd2BdKSUxpiNMHB9JRilqzL8TW/fo7ORoKDRnsFLQnAKE3Bnns9Zf/0QQWzCg52A2r3CkoDqGDqKwKRX+RDt4wb6+TmEkpoJ8d0hNRD8GqZRuvLXaID/S+O7G+55nbZDIDw/3fwegXN/2oz6hFe9iy8AXzfV8b+/z/Jdn0EtgeDv7TiKoP73twW5k0IrCGA/cKYjUNsKaRCACNltDUGJQgDuIoYw1ikkgx5DtsYTFHODhMrEREJtdopxDFoRuRIGRi5mKgpKVoGSJUqSKE7xJEsWqJWSTKAiOipmKoEamRmoyYzsxVPExkrJwMwiUCQlKysji2wJEiioUPdshsUbYaCTYIiWipyVi5EsKzI1o8Tz4mxiYzZEr5mMgo3WELMk8RIlSpGjSK0q5ZG4W9IacSUOQ1mgoXaymyEVA0LiTMwT/haa4a5IT36iZn0DbST7dRYy8QzMFFDAf5ZwwYfxv6PnAAAAAA==") format("woff2");
+        src: url("data:font/woff2;base64,d09GMgABAAAAAAOAAA8AAAAABowAAAMsAAEAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGjYbIBwwBmAAVBEICoNEgmYBNgIkAxILEAAEIAWDQAcgDAcbGgVRlA/KKoAvDmxwj1oRIrFAIWNkGAtLahxFDtP6bsUV3BPeRxC/9jr7jgLE6qukrIg0kfC1TLLClF1c2ZGqcxS8P/LeXlSATr+Dyl4It0LHla47JVLvPi1pzSoyXDK2Fex/YP/9qZpYKCK5xxShsQbFloVynm2JBWs+edEHLVAFC1QtAFY90WJax+nfLBXnTwhJB2AKIpQyZKlFWl3QkXgSLcboQfYfjEkBCTnUAQ3VYAd7n8qhCotA7xUyfNDT447nKTxGFKRH6RRw7L2OC5xyk4XVlPKj9mxkGLwsheW/Sn3jHtXhbAgBsZzuYYo4EjL0wQT64HYDbZokeSksqfJT+a38V4f5upXRlecrcyvTK6MQABCirnWCCnSgxGXgBbqAPjhSMs9r2g+3SeF4t35a9TxlQmVC7SJtSp1oSferTkLLggZbbHgduM00+YLFWdpxvaw9f0P7aqucaZ6nnqcvO43E8+rT255UrdWm9bT+NFFo7Jq3qh3+0frL2Ec6KxY7bhfp86nbVntmfRoTqvdq09JTU9LTUsRL+uIO80jdVYlWobZshV9sjQ3oXjXlBGFcqaPauZIhnAxdupLoS7xzGeCcgBajqnFW4BIi8xErcERJ2SS8VCUqHa1GnROsp03Rx/1Gigqke1Pi+eWjORUFQ8OS7ILbkkbOSiDe/s406PEL88AZuB2DymW50fZYetmqua3eHT+Q/xZcd1J3BGIoCRt8dTukChIrnSpFfRz70wKwuRT/j/Xa7xQFQfi+7fGRmy/v86epsN/wq8VxGa6MG5vv1782vlWHgVICwb9hN76CWP10KMDnpeAyBC4BZ4DbtUCVlCh3GuspfQYnnIGJXBJ4SQ9hwAYkHT5BZpePkFsICoWRWKAozSVIMAGhWhRSuQoMA04cOHJgG2icODGQokIpA4F4SBSSgQQUgUqlimfRBGIxKghQaAYsVGAwhGhe7NkrR6puYxWxU0yAx14hLlIZRi2hUlZy2luy80WZiEUpxJekVDkWVyGKIzsOHDjzFihGpLBOnJZig+3q4rBkkFma0i/LSAKF5Nnfx8MUuk0WNT9EfVf+FAA=") format("woff2");
         font-weight: 400;
         font-style: normal;
         font-display: block;
-        unicode-range: U+06DF, U+06E3, U+06EB;
+        unicode-range: U+0672, U+06DF, U+06E3, U+06EB;
       }
       :root {
         color-scheme: light dark;
@@ -671,6 +672,13 @@
         <div id="planBody"></div>
       </section>
 
+      <section class="marks-card hidden" id="backupWarnCard" aria-label="Backup warning">
+        <p class="marks-sub" id="backupWarnText"></p>
+        <div class="reset-row">
+          <button type="button" class="segbtn" id="backupWarnExportBtn"></button>
+          <button type="button" class="segbtn" id="backupWarnDismissBtn"></button>
+        </div>
+      </section>
       <section class="marks-card hidden" id="backupCard" aria-label="Backup">
         <h2 id="backupTitle"></h2>
         <p class="marks-sub" id="backupSub"></p>
@@ -679,6 +687,7 @@
           <button type="button" class="segbtn" id="backupImportBtn"></button>
           <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden">
         </div>
+        <p class="marks-sub" id="backupStatus"></p>
         <p class="marks-sub" id="backupMsg"></p>
       </section>
 
@@ -904,6 +913,13 @@
           backupImport: "استيراد نسخة احتياطية",
           backupDone: "تم الاستيراد بنجاح، واستُعيد تقدّمك كلّه.",
           backupBad: "هذا الملف ليس نسخة احتياطية صحيحة.",
+          backupLast: "آخر نسخة احتياطية: ",
+          backupNever: "لم تُحفظ نسخة بعد",
+          backupStorage: "التخزين الدائم: ",
+          backupOn: "مفعّل ✓", backupOff: "غير مفعّل",
+          backupUsage: "المساحة المستخدمة: ",
+          backupWarn: "تنبيه: تقدّمك محفوظ على هذا الجهاز فقط وقد يُمسح إذا مُسحت بيانات الموقع أو امتلأت المساحة. احفظ نسخة احتياطية في ملف لتأمينه.",
+          backupDismiss: "حسنًا",
           playAyah: function (n) { return "استماع إلى الآية " + n; },
           pauseAyah: function (n) { return "إيقاف تلاوة الآية " + n; },
           resumeAyah: function (n) { return "استئناف تلاوة الآية " + n; },
@@ -1073,6 +1089,13 @@
           backupImport: "Import backup",
           backupDone: "Backup imported successfully; all your progress is back.",
           backupBad: "That file is not a valid backup.",
+          backupLast: "Last backup: ",
+          backupNever: "No backup saved yet",
+          backupStorage: "Persistent storage: ",
+          backupOn: "on ✓", backupOff: "off",
+          backupUsage: "Storage used: ",
+          backupWarn: "Note: your progress lives only on this device and could be lost if site data is cleared or storage fills up. Save a backup file to protect it.",
+          backupDismiss: "OK",
           playAyah: function (n) { return "Listen to verse " + n; },
           pauseAyah: function (n) { return "Pause verse " + n; },
           resumeAyah: function (n) { return "Resume verse " + n; },
@@ -2437,6 +2460,10 @@
         // الموارد بدون إنترنت + صوت القارئ
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setOffline) + '</span>' +
           '<div id="offlineBox">' + offlineBoxHTML() + '</div></div>';
+        // النسخة الاحتياطية (حالة هادئة، بلا إلحاح)
+        h += '<div class="set-group"><span class="set-lbl">' + esc(t.backupTitle) + '</span>' +
+          '<p class="set-note" id="backupStatus2"></p>' +
+          '<div class="reset-row"><button type="button" class="segbtn" data-backup-export="1">' + esc(t.backupExport) + '</button></div></div>';
         // التظليل
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setHl) + '</span><p class="set-note">' + esc(t.hlHelp) + "</p>" +
           '<div class="reset-row"><button type="button" class="segbtn" id="clearHlBtn">' + esc(t.clearHl) + "</button>" +
@@ -2721,7 +2748,13 @@
         });
       }
       function collectBackup() {
-        return { app: "holy-quran", version: 1, exportedAt: new Date().toISOString(), status: statusMap, resume: resumePoint, plan: memPlan };
+        return { app: "holy-quran", version: 2, exportedAt: new Date().toISOString(),
+          status: statusMap, resume: resumePoint, plan: memPlan, highlights: ayahHl,
+          reciter: reciter, lang: lang,
+          settings: { tajweed: !!settings.tajweed, bg: settings.bg, quranScale: settings.quranScale,
+            accent: settings.accent, accentSoft: settings.accentSoft, quranColor: settings.quranColor,
+            uiFont: settings.uiFont, hlColor: hlColor, pageLayout: pageLayout,
+            lastMushafPage: lastMushafPage, lastPlace: lastPlace } };
       }
       function applyBackup(d) {
         if (!d || typeof d !== "object") return false;
@@ -2742,8 +2775,113 @@
           else memPlan = null;
           savePlan(); ok = true;
         }
-        if (ok) { renderMarks(); renderIndex(); renderResume(); renderPlan(); refreshResumeButtons(); }
+        if (d.highlights && typeof d.highlights === "object") {
+          var hm = {};
+          Object.keys(d.highlights).forEach(function (k) {
+            var mm = k.match(/^(\d+):(\d+)$/);
+            if (mm && +mm[1] >= 1 && +mm[1] <= 114 && +mm[2] >= 1 && +mm[2] <= 286 && HL_ORDER.indexOf(d.highlights[k]) !== -1) hm[k] = d.highlights[k];
+          });
+          ayahHl = hm; ok = true;
+        }
+        if (d.reciter && typeof RECITERS !== "undefined" && RECITERS.some(function (r) { return r.id === d.reciter; })) {
+          reciter = d.reciter; try { localStorage.setItem("holyquran-reciter", reciter); } catch (e) {} ok = true;
+        }
+        if (d.settings && typeof d.settings === "object") {
+          var bs = d.settings;
+          if (typeof bs.tajweed === "boolean") { settings.tajweed = bs.tajweed; lsSet("holyquran-tajweed", bs.tajweed ? "1" : "0"); }
+          if (["auto", "paper", "parchment", "night"].indexOf(bs.bg) !== -1) settings.bg = bs.bg;
+          if (bs.quranScale >= 0.6 && bs.quranScale <= 1.8) settings.quranScale = bs.quranScale;
+          if (typeof bs.accent === "string" && /^#[0-9a-f]{6}$/i.test(bs.accent)) settings.accent = bs.accent;
+          if (typeof bs.accentSoft === "string" && /^#[0-9a-f]{6}$/i.test(bs.accentSoft)) settings.accentSoft = bs.accentSoft;
+          if (typeof bs.quranColor === "string" && (bs.quranColor === "" || /^#[0-9a-f]{6}$/i.test(bs.quranColor))) settings.quranColor = bs.quranColor;
+          if (bs.uiFont === "normal" || bs.uiFont === "large") settings.uiFont = bs.uiFont;
+          if (HL_ORDER.indexOf(bs.hlColor) !== -1) { hlColor = bs.hlColor; try { localStorage.setItem("holyquran-hl-color", hlColor); } catch (e) {} }
+          if (bs.pageLayout === "mushaf" || bs.pageLayout === "normal") { pageLayout = bs.pageLayout; try { localStorage.setItem("holyquran-page-layout", pageLayout); } catch (e) {} }
+          if (bs.lastMushafPage >= 1 && bs.lastMushafPage <= 604) { lastMushafPage = bs.lastMushafPage; lsSet("holyquran-last-mushaf-page", String(lastMushafPage)); }
+          if (bs.lastPlace && (bs.lastPlace.v === "page" || bs.lastPlace.v === "surah" || bs.lastPlace.v === "index")) { lastPlace = bs.lastPlace; lsSet("holyquran-last-place", JSON.stringify(lastPlace)); }
+          ok = true;
+        }
+        if (ok) {
+          lsSet("holyquran-last-backup", new Date().toISOString());
+          renderMarks(); renderIndex(); renderResume(); renderPlan(); refreshResumeButtons();
+          try { applySettings(); renderSettings(); renderBackup(); } catch (e) {}
+          try { if (currentPage && pageLayout !== "mushaf") renderPage(); else if (current) renderSurah(); } catch (e) {}
+          hideBackupWarn();
+        }
         return ok;
+      }
+      /* حماية النسخة الاحتياطية: حالة هادئة في التخصيص، وتنبيه فقط عند
+         خطر حقيقي (تخزين غير دائم أو مساحة شبه ممتلئة) مع تقدّم غير
+         محفوظ في نسخة حديثة — بلا إلحاح ولا ظهور متكرر. */
+      var backupStorageInfo = null;
+      function hasProgress() {
+        return Object.keys(statusMap).length > 0 || !!resumePoint || !!memPlan || Object.keys(ayahHl).length > 0;
+      }
+      function backupRisk(info) {
+        if (!hasProgress()) return false;
+        var last = lsGet("holyquran-last-backup");
+        var stale = !last || (Date.now() - Date.parse(last) > 30 * 864e5);
+        if (!stale) return false;
+        var dismissed = Number(lsGet("holyquran-backup-warn-dismissed") || 0);
+        if (dismissed && Date.now() - dismissed < 30 * 864e5) return false;
+        if (!info) return false;
+        var quotaPressure = info.quota > 0 && info.usage / info.quota > 0.85;
+        return info.persisted === false || quotaPressure;
+      }
+      function fmtMB(n) { return (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + " MB"; }
+      function backupStatusText() {
+        var t = T(), last = lsGet("holyquran-last-backup");
+        var txt = t.backupLast + (last ? new Date(last).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB") : t.backupNever);
+        if (backupStorageInfo) {
+          txt += " · " + t.backupStorage + (backupStorageInfo.persisted ? t.backupOn : t.backupOff);
+          if (backupStorageInfo.quota > 0) txt += " · " + t.backupUsage + fmtMB(backupStorageInfo.usage) + " / " + fmtMB(backupStorageInfo.quota);
+        }
+        return txt;
+      }
+      function refreshBackupStatus() {
+        ["backupStatus", "backupStatus2"].forEach(function (id) {
+          var el = document.getElementById(id); if (el) el.textContent = backupStatusText();
+        });
+      }
+      function hideBackupWarn() {
+        var el = document.getElementById("backupWarnCard"); if (el) el.classList.add("hidden");
+      }
+      function checkStorageRisk() {
+        if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(false);
+        var persistedP = navigator.storage.persisted ? navigator.storage.persisted().catch(function () { return null; }) : Promise.resolve(null);
+        return Promise.all([navigator.storage.estimate().catch(function () { return {}; }), persistedP]).then(function (r) {
+          backupStorageInfo = { usage: r[0].usage || 0, quota: r[0].quota || 0, persisted: r[1] };
+          refreshBackupStatus();
+          var risk = backupRisk(backupStorageInfo);
+          var el = document.getElementById("backupWarnCard");
+          if (el && risk) {
+            document.getElementById("backupWarnText").textContent = T().backupWarn;
+            document.getElementById("backupWarnExportBtn").textContent = T().backupExport;
+            document.getElementById("backupWarnDismissBtn").textContent = T().backupDismiss;
+            el.classList.remove("hidden");
+          } else hideBackupWarn();
+          return risk;
+        }).catch(function () { return false; });
+      }
+      function exportBackup() {
+        var data = JSON.stringify(collectBackup(), null, 2);
+        var d = new Date();
+        var name = "quran-progress-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
+        function done() { lsSet("holyquran-last-backup", new Date().toISOString()); refreshBackupStatus(); hideBackupWarn(); }
+        try {
+          var file = new File([data], name, { type: "application/json" });
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+            return navigator.share({ files: [file], title: T().backupTitle }).then(done).catch(function () {});
+          }
+        } catch (e) {}
+        var blob = new Blob([data], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        done();
+        return Promise.resolve(true);
       }
       function renderBackup() {
         var t = T();
@@ -2752,7 +2890,7 @@
         document.getElementById("backupSub").textContent = t.backupSub;
         document.getElementById("backupExportBtn").textContent = t.backupExport;
         document.getElementById("backupImportBtn").textContent = t.backupImport;
-        document.getElementById("backupMsg").textContent = "";
+        document.getElementById("backupMsg").textContent = ""; refreshBackupStatus();
       }
       function countStatus(st) {
         var c = 0;
@@ -3959,7 +4097,7 @@
         return items;
       }
       function cachedUrlSets() {
-        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v50", "holy-quran-v49", "holy-quran-v48"];
+        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v51", "holy-quran-v50", "holy-quran-v49", "holy-quran-v48"];
         return Promise.all(names.map(function (name) {
           return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
             var set = {};
@@ -6106,16 +6244,13 @@
         var btn = e.target.closest ? e.target.closest("[data-juz-page]") : null;
         if (btn) openPage(Number(btn.getAttribute("data-juz-page")), true);
       });
-      document.getElementById("backupExportBtn").addEventListener("click", function () {
-        var data = JSON.stringify(collectBackup(), null, 2);
-        var blob = new Blob([data], { type: "application/json" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        var d = new Date();
-        a.href = url;
-        a.download = "quran-progress-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      document.getElementById("backupExportBtn").addEventListener("click", exportBackup);
+      document.getElementById("backupWarnExportBtn").addEventListener("click", exportBackup);
+      document.getElementById("backupWarnDismissBtn").addEventListener("click", function () {
+        lsSet("holyquran-backup-warn-dismissed", String(Date.now())); hideBackupWarn();
+      });
+      document.addEventListener("click", function (e) {
+        if (e.target.closest && e.target.closest("[data-backup-export]")) exportBackup();
       });
       document.getElementById("backupImportBtn").addEventListener("click", function () {
         document.getElementById("backupFileInput").click();
@@ -6240,6 +6375,7 @@
       renderResume();
       renderPlan();
       renderBackup();
+      checkStorageRisk();
       renderChips();
       renderIndex();
       renderSettings();
