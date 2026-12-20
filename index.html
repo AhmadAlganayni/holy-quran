@@ -686,23 +686,6 @@
       </section>
 
       <section class="settings hidden" id="settingsPanel" aria-label="Customization"></section>
-      <div class="install-guide hidden" id="installGuide" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
-        <div class="install-guide-card">
-          <h2 id="installGuideTitle"></h2>
-          <p class="install-sub" id="installGuideSub"></p>
-          <div class="install-mock" aria-hidden="true">
-            <div class="install-mock-bar"><span class="install-mock-url">ahmadalganayni.github.io/holy-quran</span><span class="install-dots" id="installDots">⋮</span></div>
-            <div class="install-arrow">↖</div>
-            <div class="install-mock-menu"><div class="install-mock-item first" id="installMockFirst"></div><div class="install-mock-item" id="installMockSecond"></div></div>
-          </div>
-          <ol id="installGuideSteps"></ol>
-          <div class="install-guide-actions">
-            <button type="button" class="install-btn hidden" id="installGuideNativeBtn"></button>
-            <button type="button" class="install-guide-btn" id="installGuideClose"></button>
-          </div>
-        </div>
-      </div>
-
       <div class="shortcut-row" role="group" aria-label="Shortcuts">
         <button type="button" class="shortcut-btn" data-panel="marksCard" aria-expanded="false"><span id="scMarksLbl"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button type="button" class="shortcut-btn" data-panel="planCard" aria-expanded="false"><span id="scPlanLbl"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -833,6 +816,23 @@
           <div id="miList"></div>
         </div>
       </div>
+
+      <div class="install-guide hidden" id="installGuide" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+      <div class="install-guide-card">
+        <h2 id="installGuideTitle"></h2>
+        <p class="install-sub" id="installGuideSub"></p>
+        <div class="install-mock" aria-hidden="true">
+          <div class="install-mock-bar"><span class="install-mock-url">ahmadalganayni.github.io/holy-quran</span><span class="install-dots" id="installDots">⋮</span></div>
+          <div class="install-arrow">↖</div>
+          <div class="install-mock-menu"><div class="install-mock-item first" id="installMockFirst"></div><div class="install-mock-item" id="installMockSecond"></div></div>
+        </div>
+        <ol id="installGuideSteps"></ol>
+        <div class="install-guide-actions">
+          <button type="button" class="install-btn hidden" id="installGuideNativeBtn"></button>
+          <button type="button" class="install-guide-btn" id="installGuideClose"></button>
+        </div>
+      </div>
+    </div>
 
     <div id="wordSheet" class="sheet-overlay hidden" role="dialog" aria-modal="true">
       <div class="sheet-panel" id="sheetPanel"></div>
@@ -2096,6 +2096,8 @@
         var live = liveBackLayer(id);
         if (live) live.dead = true;
       }
+      window.__hqOpenBackLayer = openBackLayer;
+      window.__hqSyncBackLayerClosed = syncBackLayerClosed;
       function closeTopBackLayer(scope) {
         for (var i = backLayers.length - 1; i >= 0; i--) {
           var l = backLayers[i];
@@ -4170,7 +4172,7 @@
         document.addEventListener("click", function (e) {
           var t0 = e.target;
           window.__settingsClickInside = !!(t0 && t0.closest &&
-            t0.closest("#settingsPanel, #settingsPanel2, #settingsBtn, #settingsBtn2, #mtSettings, #backBtn"));
+            t0.closest("#settingsPanel, #settingsPanel2, #settingsBtn, #settingsBtn2, #mtSettings, #backBtn, #installGuide"));
           /* Outside-close in capture phase: verse-area handlers stop
              propagation, so a bubble-phase handler never sees the tap. */
           if (!window.__settingsClickInside) {
@@ -6721,8 +6723,23 @@
           document.getElementById("installGuideClose").textContent = g.close;
           if (guideBtn) guideBtn.textContent = g.guideBtn;
         }
-        function openGuide() { renderGuide(); if (guide) guide.classList.remove("hidden"); }
-        function closeGuide() { if (guide) guide.classList.add("hidden"); }
+        function openGuide() {
+          if (!guide || !guide.classList.contains("hidden")) return;
+          renderGuide();
+          guide.classList.remove("hidden");
+          /* Back closes the guide only, returning to the view/settings
+             panel beneath it (one step, never exits). */
+          if (window.__hqOpenBackLayer) {
+            var inSurah = !document.getElementById("surahView").classList.contains("hidden");
+            window.__hqOpenBackLayer("installGuide", closeGuide, inSurah ? "view" : "home");
+          }
+          var cb = document.getElementById("installGuideClose");
+          if (cb && cb.focus) { try { cb.focus({ preventScroll: true }); } catch (e) { cb.focus(); } }
+        }
+        function closeGuide() {
+          if (guide) guide.classList.add("hidden");
+          if (window.__hqSyncBackLayerClosed) window.__hqSyncBackLayerClosed("installGuide");
+        }
         window.__openInstallGuide = openGuide;
         window.__installBrowserKind = browserKind;
         function dismissedRecently() {
