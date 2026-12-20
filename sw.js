@@ -5,7 +5,7 @@
    user downloaded stays on the phone. Audio is excluded from the auto
    download: it is served cache-first only if the user downloaded that
    reciter; otherwise it streams from the network. */
-var CACHE = 'holy-quran-v52';
+var CACHE = 'holy-quran-v53';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -57,6 +57,27 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  /* Network-first for the app shell page so updates reach the phone on
+     the next open instead of lagging a version behind; cache fallback
+     keeps it fully offline. Resource caches are untouched. */
+  var isShellPage = e.request.mode === 'navigate' ||
+    url.pathname === '/' || /\/index\.html$/.test(url.pathname) ||
+    url.pathname.slice(-1) === '/';
+  if (isShellPage) {
+    e.respondWith(fetch(e.request).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) {
+          c.put(new URL('./index.html', self.location.href).href, copy);
+        }).catch(function () {});
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(new URL('./index.html', self.location.href).href, { ignoreSearch: true })
+        .then(function (hit) { return hit || caches.match(e.request, { ignoreSearch: true }); });
+    }));
+    return;
+  }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
     var net = fetch(e.request).then(function (res) {
       if (res && res.ok) {

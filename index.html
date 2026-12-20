@@ -15,7 +15,25 @@
     <script>
       /* تسجيل عامل الخدمة فورًا (لا ننتظر اكتمال تحميل الصفحة) حتى يصبح
          التثبيت على الشاشة الرئيسية متاحًا من أول زيارة */
-      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+      if ('serviceWorker' in navigator) {
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          var checkUpdate = function () { if (reg) reg.update().catch(function () {}); };
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') checkUpdate();
+          });
+          window.addEventListener('online', checkUpdate);
+        }).catch(function () {});
+        /* تحديث جديد سيطر: أعد التحميل مرة واحدة فقط (لا عند أول تثبيت) */
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; }
+          try {
+            if (sessionStorage.getItem('holyquran-sw-reloaded')) return;
+            sessionStorage.setItem('holyquran-sw-reloaded', '1');
+          } catch (e) {}
+          window.location.reload();
+        });
+      }
     </script>
     <title>الْقُرْآنُ الْكَرِيمُ | The Holy Quran</title>
     <meta name="description" content="The Holy Quran in Arabic and English: Uthmani script with full tashkeel, Tafsir al-Muyassar, Sahih International translation, reasons for revelation where reliably established, and memorization maps for all 114 surahs. الْقُرْآنُ الْكَرِيمُ بالعربية والإنجليزية: الرسم العثماني كامل التشكيل، التفسير الميسّر، أسباب النزول الموثّقة، وخرائط الحفظ للسور الـ114 كلها." />
@@ -217,7 +235,7 @@
       /* لوحة التخصيص داخل السورة: عائمة ثابتة تحت الشريط العلوي دائمًا،
          لا في تدفق الصفحة أعلى موضع التمرير (كانت تفتح فوق الشاشة فتبدو
          الأيقونة ميتة عند التمرير لأسفل السورة) */
-      #settingsPanel2:not(.hidden) { position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; margin-top: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+      #settingsPanel:not(.hidden), #settingsPanel2:not(.hidden) { position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; margin-top: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
       body.mushaf-full #settingsPanel2 { display: none; }
       body.mushaf-full #settingsPanel2:not(.hidden) { display: block; position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.45); border-radius: 1.2rem; }
       .mushaf-chrome, .mushaf-topwidgets { display: none; }
@@ -258,12 +276,12 @@
       .mp-nav .mp-browse { background: #4a3f1d; color: #f2c94c; flex: 1.35; }
       .mushaf-panel .mp-row { margin-top: 0.5rem; }
       /* صف مضغوط واحد: سابق/رئيسية/سورة/رقم الصفحة/اذهب/تالي — بلا تكرار */
-      .mushaf-panel .mp-compact { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.3rem; margin-top: 0.4rem; }
-      .mushaf-panel .mp-compact .pillbtn { min-height: 40px; padding: 0.2rem 0.5rem; font-size: 0.84rem; white-space: nowrap; flex: none; }
-      .mushaf-panel .mp-compact .mp-chevbtn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-      .mushaf-panel .mp-compact .mp-chevbtn svg { width: 24px; height: 24px; display: block; }
+      .mushaf-panel .mp-compact { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; margin-top: 0.4rem; padding: 0.1rem 0.15rem calc(0.15rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; max-width: 100%; }
+      .mushaf-panel .mp-compact .pillbtn { min-height: 44px; padding: 0.2rem 0.35rem; font-size: 0.8rem; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .mushaf-panel .mp-compact .mp-chevbtn { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: #f2c94c; }
+      .mushaf-panel .mp-compact .mp-chevbtn svg { width: 30px; height: 30px; display: block; margin: auto; }
       .mushaf-panel .mp-nav button { min-height: 44px; }
-      .mushaf-panel .mp-compact .page-jump { display: flex; flex: 1 1 auto; min-width: 0; gap: 0.35rem; }
+      .mushaf-panel .mp-compact .page-jump { display: flex; flex: 1 1 4.5rem; min-width: 4.5rem; gap: 0.25rem; }
       .mushaf-panel .mp-compact .page-jump input { flex: 1 1 auto; min-width: 0; width: auto; text-align: center; }
       .mushaf-panel .pillbtn { background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.35); min-height: 40px; }
       .mushaf-panel .mp-num { color: #e8c766; }
@@ -292,8 +310,8 @@
          and no shadow (no outline, no overshoot past it), centred in the band. */
       .mushaf-line .ayah-end.selected, .mushaf-line .ayah-end.hl-yellow, .mushaf-line .ayah-end.hl-green, .mushaf-line .ayah-end.hl-pink, .mushaf-line .ayah-end.hl-blue { border-color: transparent; box-shadow: none; vertical-align: middle; transform: none; }
       .mushaf-line .qword { transition: background-color 0.45s ease; border-radius: 0.35rem; }
-      .mushaf-line .qword.playing { background: color-mix(in srgb, var(--gold) 26%, transparent); box-shadow: 0.35em 0 0 color-mix(in srgb, var(--gold) 26%, transparent), -0.35em 0 0 color-mix(in srgb, var(--gold) 26%, transparent); }
-      .mushaf-line .ayah-end.playing { background-color: color-mix(in srgb, var(--gold) 26%, transparent); }
+      .mushaf-line .qword.playing { background: rgba(232,199,102,.32); box-shadow: 0.35em 0 0 rgba(232,199,102,.32), -0.35em 0 0 rgba(232,199,102,.32); }
+      .mushaf-line .ayah-end.playing { background-color: rgba(232,199,102,.32); }
       .mushaf-line .qword.hl-yellow { background: var(--hl-yellow); box-shadow: 0.75em 0 0 var(--hl-yellow), -0.75em 0 0 var(--hl-yellow); }
       .mushaf-line .ayah-end.hl-yellow { background-color: var(--hl-yellow); }
       .mushaf-line .qword.hl-green { background: var(--hl-green); box-shadow: 0.75em 0 0 var(--hl-green), -0.75em 0 0 var(--hl-green); }
@@ -471,7 +489,7 @@
       body.mushaf-full #versesBox, body.mushaf-full .mushaf-line { touch-action: manipulation; }
       /* تظليل لطيف أثناء القراءة: غسلة ذهبية دافئة ناعمة تنتقل بسلاسة بين
          الآيات، لا مستطيل أخضر حاد؛ لا يقاتل ألوان التجويد ولا قلم التظليل. */
-      .ayah-text.playing { background: color-mix(in srgb, var(--gold) 24%, transparent); box-shadow: 0.45em 0 0 color-mix(in srgb, var(--gold) 24%, transparent), -0.45em 0 0 color-mix(in srgb, var(--gold) 24%, transparent); }
+      .ayah-text.playing { background: rgba(232,199,102,.30); box-shadow: 0.45em 0 0 rgba(232,199,102,.30), -0.45em 0 0 rgba(232,199,102,.30), inset 0 -0.08em 0 rgba(212,175,90,.55); }
       @keyframes jumpFlash {
         0% { background: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 90%, transparent); }
         70% { background: color-mix(in srgb, var(--gold) 32%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent); }
@@ -610,12 +628,28 @@
         .install-title { font-size: 1.05rem; }
       }
     
+      .install-guide-btn { flex-shrink: 0; border: 1px solid #dec491; background: transparent; color: #dec491; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1rem; min-height: 2.75rem; cursor: pointer; }
+      .install-guide { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.62); display: flex; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; }
+      .install-guide-card { background: #013c2d; color: #f3ead0; border: 1px solid #d4c491; border-radius: 1.4rem; max-width: 30rem; width: 100%; max-height: 88dvh; overflow-y: auto; padding: 1.1rem 1.2rem 1.25rem; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+      .install-guide-card h2 { margin: 0 0 .4rem; color: #dec491; font-size: 1.25rem; line-height: 1.8; }
+      .install-guide-card ol { margin: .6rem 0; padding-inline-start: 1.4rem; line-height: 2; }
+      .install-mock { background: #10231c; border: 1px solid rgba(222,196,145,.5); border-radius: 1rem; padding: .65rem .8rem; margin: .7rem 0; }
+      .install-mock-bar { display: flex; align-items: center; gap: .5rem; direction: ltr; }
+      .install-mock-url { flex: 1; background: #1c352b; border-radius: 999px; padding: .25rem .8rem; font-size: .8rem; color: #cfc6ab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .install-dots { position: relative; font-size: 1.5rem; line-height: 1; color: #fff; border: 2px solid #f2c94c; border-radius: 999px; width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; animation: installPulse 1.4s ease-in-out infinite; }
+      .install-arrow { color: #f2c94c; font-size: 1.3rem; text-align: end; line-height: 1.2; }
+      @keyframes installPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(242,201,76,.55); } 50% { box-shadow: 0 0 0 7px rgba(242,201,76,0); } }
+      .install-mock-menu { margin-top: .45rem; background: #f7f3e3; color: #171713; border-radius: .8rem; padding: .35rem; }
+      .install-mock-item { padding: .45rem .7rem; border-radius: .55rem; font-weight: 700; }
+      .install-mock-item.first { background: #f2c94c; outline: 2px solid #a07d24; }
+      .install-guide-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
       .offline-bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin: 0.4rem 0; }
       .offline-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
       .surah-play-fab { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 1rem; z-index: 54; width: 48px; height: 48px; min-height: 48px; border-radius: 999px; border: 1px solid rgba(212,175,90,.55); background: var(--accent); color: var(--on-accent, #fff); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.35); opacity: 0.94; }
       .surah-play-fab svg { width: 22px; height: 22px; display: block; }
       .surah-play-fab.on { background: var(--gold); color: #171713; }
-      body.mushaf-full .surah-play-fab { display: none; }
+      body.mushaf-full .surah-play-fab { bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px)); z-index: 56; }
+      body.mushaf-full.mushaf-panel-open .surah-play-fab { bottom: calc(15.5rem + env(safe-area-inset-bottom, 0px)); }
       .offline-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 200; max-width: min(92vw, 30rem); background: #1c1a14; color: #f3ead0; border: 1px solid rgba(212,175,55,.55); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.95rem; line-height: 1.6; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
     </style>
   </head>
@@ -646,11 +680,28 @@
           <p class="install-title font-quran" id="installTitle"></p>
           <p class="install-sub" id="installSub"></p>
         </div>
+        <button type="button" class="install-guide-btn" id="installGuideBtn"></button>
         <button type="button" class="install-btn hidden" id="installBtn"></button>
         <button type="button" class="install-close" id="installClose" aria-label="Dismiss">×</button>
       </section>
 
       <section class="settings hidden" id="settingsPanel" aria-label="Customization"></section>
+      <div class="install-guide hidden" id="installGuide" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+        <div class="install-guide-card">
+          <h2 id="installGuideTitle"></h2>
+          <p class="install-sub" id="installGuideSub"></p>
+          <div class="install-mock" aria-hidden="true">
+            <div class="install-mock-bar"><span class="install-mock-url">ahmadalganayni.github.io/holy-quran</span><span class="install-dots" id="installDots">⋮</span></div>
+            <div class="install-arrow">↖</div>
+            <div class="install-mock-menu"><div class="install-mock-item first" id="installMockFirst"></div><div class="install-mock-item" id="installMockSecond"></div></div>
+          </div>
+          <ol id="installGuideSteps"></ol>
+          <div class="install-guide-actions">
+            <button type="button" class="install-btn hidden" id="installGuideNativeBtn"></button>
+            <button type="button" class="install-guide-btn" id="installGuideClose"></button>
+          </div>
+        </div>
+      </div>
 
       <div class="shortcut-row" role="group" aria-label="Shortcuts">
         <button type="button" class="shortcut-btn" data-panel="marksCard" aria-expanded="false"><span id="scMarksLbl"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -2439,7 +2490,8 @@
       }
 
       /* ---------- لوحة التخصيص ---------- */
-      function settingsHTML() {
+      function settingsHTML(suffix) {
+        suffix = suffix || "";
         var t = T();
         var h = "<h2>" + ICO.palette + esc(t.settings) + "</h2>";
         // لون الواجهة
@@ -2485,13 +2537,17 @@
           "</select></div>";
         // الموارد بدون إنترنت + صوت القارئ
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setOffline) + '</span>' +
-          '<div id="offlineBox">' + offlineBoxHTML() + '</div></div>';
+          '<div id="offlineBox' + suffix + '" class="offline-box">' + offlineBoxHTML() + '</div></div>';
         // النسخة الاحتياطية (حالة هادئة، بلا إلحاح)
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.backupTitle) + '</span>' +
-          '<p class="set-note" id="backupStatus2">' + esc(backupStatusText()) + '</p>' +
+          '<p class="set-note backup-status" id="backupStatus' + suffix + '">' + esc(backupStatusText()) + '</p>' +
           '<div class="reset-row"><button type="button" class="segbtn" data-backup-export="1">' + esc(t.backupExport) + '</button>' +
           '<button type="button" class="segbtn" data-backup-import="1">' + esc(t.backupImport) + '</button></div>' +
-          '<p class="set-note" id="backupMsg2"></p></div>';
+          '<p class="set-note backup-msg" id="backupMsg' + suffix + '"></p></div>';
+        // تثبيت التطبيق: دليل خطوات حسب المتصفح
+        h += '<div class="set-group"><span class="set-lbl">' + esc(lang === "ar" ? "تثبيت التطبيق" : "Install the app") + '</span>' +
+          '<p class="set-note">' + esc(lang === "ar" ? "ثبّت المصحف على شاشتك الرئيسية ليفتح كتطبيق مستقل ويعمل دون إنترنت." : "Install the Quran on your home screen to open it as its own app, offline.") + '</p>' +
+          '<div class="reset-row"><button type="button" class="segbtn" data-install-guide="1">' + esc(lang === "ar" ? "طريقة التثبيت خطوة بخطوة" : "How to install, step by step") + '</button></div></div>';
         // التظليل
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setHl) + '</span><p class="set-note">' + esc(t.hlHelp) + "</p>" +
           '<div class="reset-row"><button type="button" class="segbtn" id="clearHlBtn">' + esc(t.clearHl) + "</button>" +
@@ -2500,10 +2556,9 @@
         return h;
       }
       function renderSettings() {
-        ["settingsPanel", "settingsPanel2"].forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el && !el.classList.contains("hidden")) el.innerHTML = settingsHTML();
-          else if (el) el.innerHTML = settingsHTML();
+        [["settingsPanel", "-home"], ["settingsPanel2", "-surah"]].forEach(function (pair) {
+          var el = document.getElementById(pair[0]);
+          if (el) el.innerHTML = settingsHTML(pair[1]);
         });
         bindSettings();
         applyFontScale();
@@ -2579,12 +2634,17 @@
           });
         });
       }
+      function syncSettingsAria(open, inSurah) {
+        document.getElementById("settingsBtn").setAttribute("aria-expanded", String(!!open && !inSurah));
+        var sb2 = document.getElementById("settingsBtn2");
+        if (sb2) sb2.setAttribute("aria-expanded", String(!!open && !!inSurah));
+        var mt = document.getElementById("mtSettings");
+        if (mt) mt.setAttribute("aria-expanded", String(!!open));
+      }
       function closeSettingsPanel() {
         document.getElementById("settingsPanel").classList.add("hidden");
         document.getElementById("settingsPanel2").classList.add("hidden");
-        document.getElementById("settingsBtn").setAttribute("aria-expanded", "false");
-        var sb2 = document.getElementById("settingsBtn2");
-        if (sb2) sb2.setAttribute("aria-expanded", "false");
+        syncSettingsAria(false, false);
       }
       function toggleSettings() {
         var p1 = document.getElementById("settingsPanel");
@@ -2594,13 +2654,11 @@
         document.getElementById("settingsPanel").classList.add("hidden");
         document.getElementById("settingsPanel2").classList.add("hidden");
         if (willShow) {
-          p.classList.remove("hidden"); renderSettings();
+          p.classList.remove("hidden"); renderSettings(); p.scrollTop = 0;
           if (typeof refreshOfflineCounts === "function") refreshOfflineCounts();
           openBackLayer("settings", closeSettingsPanel, inSurah ? "view" : "home");
         } else syncBackLayerClosed("settings");
-        document.getElementById("settingsBtn").setAttribute("aria-expanded", String(willShow && !inSurah));
-        var sb2 = document.getElementById("settingsBtn2");
-        if (sb2) sb2.setAttribute("aria-expanded", String(willShow && inSurah));
+        syncSettingsAria(willShow, inSurah);
       }
 
       /* ---------- العلامات ---------- */
@@ -2869,8 +2927,8 @@
         return txt;
       }
       function refreshBackupStatus() {
-        ["backupStatus", "backupStatus2"].forEach(function (id) {
-          var el = document.getElementById(id); if (el) el.textContent = backupStatusText();
+        document.querySelectorAll("#backupStatus, .backup-status").forEach(function (el) {
+          el.textContent = backupStatusText();
         });
       }
       function hideBackupWarn() {
@@ -3641,10 +3699,24 @@
       /* افتراضي أحمد: تشغيل آية واحدة يقف عند آخرها؛ التتابع اختيار
          صريح (زر تتابع الآيات / الزر الطافي) ويُحفظ اختياره. */
       var continuous = false;
-      try { continuous = localStorage.getItem("holyquran-continuous") === "1"; } catch (e) {}
+      /* v53 migration: a persisted continuous=true from before Ahmad's
+         single-ayah-stop decision must not override the new default.
+         Continuous is honoured only if explicitly enabled in v53+. */
+      try {
+        if (localStorage.getItem("holyquran-continuous-v53") === "1") {
+          continuous = localStorage.getItem("holyquran-continuous") === "1";
+        } else {
+          continuous = false;
+          localStorage.setItem("holyquran-continuous", "0");
+          localStorage.setItem("holyquran-continuous-v53", "1");
+        }
+      } catch (e) { continuous = false; }
       function setContinuous(v) {
         continuous = !!v;
-        try { localStorage.setItem("holyquran-continuous", continuous ? "1" : "0"); } catch (e) {}
+        try {
+          localStorage.setItem("holyquran-continuous", continuous ? "1" : "0");
+          localStorage.setItem("holyquran-continuous-v53", "1");
+        } catch (e) {}
       }
       var repeatMode = false;
       var repeatCount = 0;
@@ -3787,12 +3859,18 @@
           if (!m.contains(e.target)) hideHlColorMenu();
         });
       }
+      function updateSurahFab() {
+        var fab = document.getElementById("surahPlayFab");
+        if (!fab) return;
+        var inSurah = !document.getElementById("surahView").classList.contains("hidden");
+        fab.classList.toggle("hidden", !(inSurah && (current || currentPage)));
+      }
       function refreshPlayButtons() {
         var ct0 = document.getElementById("contToggle");
         if (ct0) {
           var playing = playingAyah !== null;
-          ct0.classList.toggle("on", playing);
-          ct0.setAttribute("aria-pressed", String(playing && !audioPaused));
+          ct0.classList.toggle("on", playing && continuous);
+          ct0.setAttribute("aria-pressed", String(playing && continuous && !audioPaused));
           ct0.innerHTML = !playing ? ICO.play + esc(T().continuous)
             : audioPaused ? ICO.play + esc(T().resumeSeq)
             : ICO.pause + esc(T().stopSeq);
@@ -4068,7 +4146,7 @@
         /* أثناء التنزيل: حدّث النص والشريط في مكانهما دون استبدال الزر،
            فلا تضيع ضغطة «إيقاف مؤقت/استئناف» بين pointerdown وclick. */
         var inPlace = offlineState.running && !audioDlState.running;
-        document.querySelectorAll("#offlineBox").forEach(function (el) {
+        document.querySelectorAll(".offline-box").forEach(function (el) {
           var pauseBtn = el.querySelector("[data-offline-pause]");
           if (inPlace && pauseBtn) {
             var t = T(), pc = offlineState.total ? Math.floor(offlineState.done * 100 / offlineState.total) : 0;
@@ -4086,6 +4164,24 @@
       function bindOfflineDelegation() {
         if (offlineDelegationBound) return;
         offlineDelegationBound = true;
+        /* Capture snapshot BEFORE in-panel handlers re-render innerHTML
+           and detach the clicked node (detached target was misread as
+           an outside tap, closing the panel on any setting tap). */
+        document.addEventListener("click", function (e) {
+          var t0 = e.target;
+          window.__settingsClickInside = !!(t0 && t0.closest &&
+            t0.closest("#settingsPanel, #settingsPanel2, #settingsBtn, #settingsBtn2, #mtSettings, #backBtn"));
+          /* Outside-close in capture phase: verse-area handlers stop
+             propagation, so a bubble-phase handler never sees the tap. */
+          if (!window.__settingsClickInside) {
+            var pA = document.getElementById("settingsPanel");
+            var pB = document.getElementById("settingsPanel2");
+            if ((pA && !pA.classList.contains("hidden")) ||
+                (pB && !pB.classList.contains("hidden"))) {
+              closeSettingsPanel(); syncBackLayerClosed("settings");
+            }
+          }
+        }, true);
         document.addEventListener("click", function (e) {
           var t = e.target;
           if (!t || !t.closest) return;
@@ -4095,7 +4191,11 @@
           if (t.closest("[data-audio-del]")) { deleteAudioDownload(reciter); return; }
           /* ضغطة خارج لوحة التخصيص العائمة تغلقها */
           var panel2 = document.getElementById("settingsPanel2");
-          if (panel2 && !panel2.classList.contains("hidden") && !panel2.contains(t) &&
+          var panel1 = document.getElementById("settingsPanel");
+          var anyOpen = (panel2 && !panel2.classList.contains("hidden")) ||
+                        (panel1 && !panel1.classList.contains("hidden"));
+          if (anyOpen && !window.__settingsClickInside && t.isConnected !== false &&
+              !(panel2 && panel2.contains(t)) && !(panel1 && panel1.contains(t)) &&
               !t.closest("#settingsBtn2, #mtSettings, #settingsBtn")) {
             closeSettingsPanel(); syncBackLayerClosed("settings");
           }
@@ -4632,14 +4732,14 @@
           fab._bound = true;
           fab.addEventListener("click", function (e) {
             e.stopPropagation();
-            if (!current) return;
-            if (playingAyah !== null && playingSurah === current.meta.n) { togglePauseAudio(); return; }
+            if (playingAyah !== null) { togglePauseAudio(); return; }
             setContinuous(true);
-            var startA = 1;
-            playAyah(current.meta.n, startA, true);
+            if (current) playAyah(current.meta.n, 1, true);
+            else if (currentPage && currentPage.ayahs && currentPage.ayahs[0])
+              playAyah(currentPage.ayahs[0].surah, currentPage.ayahs[0].numberInSurah, true);
           });
         }
-        if (fab) fab.classList.toggle("hidden", !current);
+        updateSurahFab();
         var tt = document.getElementById("tipsToggle");
         if (tt) tt.addEventListener("click", function () {
           var box = tt.closest(".tips");
@@ -4917,6 +5017,7 @@
         } catch (e) {}
         if (!on) hideMushafPanel();
         updateMushafPanel();
+        if (typeof updateSurahFab === "function") updateSurahFab();
       }
       function showMushafPanel() {
         if (!isMushafView()) return;
@@ -5019,7 +5120,7 @@
         document.getElementById("mcBookmark").addEventListener("click", mushafToggleBookmark);
         document.getElementById("mpBookmark").addEventListener("click", mushafToggleBookmark);
         document.getElementById("mcBottom").addEventListener("click", function () { showMushafPanel(); });
-        document.getElementById("mtSettings").addEventListener("click", function () { hideMushafPanel(); toggleSettings(); });
+        document.getElementById("mtSettings").addEventListener("click", function (e) { e.stopPropagation(); hideMushafPanel(); toggleSettings(); });
         document.getElementById("mpPlay").addEventListener("click", mushafPlayToggle);
         document.getElementById("mpHeadphones").addEventListener("click", mushafPlayToggle);
         document.getElementById("mpPrevAyah").addEventListener("click", function () { mushafStepAyah(-1); });
@@ -6280,10 +6381,10 @@
       }
       document.getElementById("langAr").addEventListener("click", function () { setLang("ar"); });
       document.getElementById("langEn").addEventListener("click", function () { setLang("en"); });
-      document.getElementById("settingsBtn").addEventListener("click", toggleSettings);
+      document.getElementById("settingsBtn").addEventListener("click", function (e) { e.stopPropagation(); toggleSettings(); });
       var settingsBtn2El = document.getElementById("settingsBtn2");
       settingsBtn2El.innerHTML = ICO.gear;
-      settingsBtn2El.addEventListener("click", toggleSettings);
+      settingsBtn2El.addEventListener("click", function (e) { e.stopPropagation(); toggleSettings(); });
 
       document.getElementById("backBtn").addEventListener("click", function () {
         if (!closeTopBackLayer("view")) showIndex(true);
@@ -6343,10 +6444,9 @@
           var ok = false;
           try { ok = applyBackup(JSON.parse(r.result)); } catch (err) { ok = false; }
           var _bm = ok ? T().backupDone : T().backupBad;
-          document.getElementById("backupMsg").textContent = _bm;
-          var _bm2 = document.getElementById("backupMsg2"); if (_bm2) _bm2.textContent = _bm;
+          document.querySelectorAll("#backupMsg, .backup-msg").forEach(function (el) { el.textContent = _bm; });
         };
-        r.onerror = function () { document.getElementById("backupMsg").textContent = T().backupBad; var _bm3 = document.getElementById("backupMsg2"); if (_bm3) _bm3.textContent = T().backupBad; };
+        r.onerror = function () { document.querySelectorAll("#backupMsg, .backup-msg").forEach(function (el) { el.textContent = T().backupBad; }); };
         r.readAsText(f);
         e.target.value = "";
       });
@@ -6508,6 +6608,8 @@
         var subEl = document.getElementById("installSub");
         var btn = document.getElementById("installBtn");
         var closeBtn = document.getElementById("installClose");
+        var guideBtn = document.getElementById("installGuideBtn");
+        var guide = document.getElementById("installGuide");
         var deferred = null;
         var mode = null; /* "prompt" | "ios" | "opera" | "firefox" | "safari-mac" | "generic" */
         var DISMISS_KEY = "holyquran-install-dismissed";
@@ -6539,6 +6641,90 @@
         function isAndroid() {
           return /Android/.test(window.navigator.userAgent || "");
         }
+        function browserKind() {
+          var ua = window.navigator.userAgent || "";
+          if (isIOS()) return /CriOS/.test(ua) ? "chrome-ios" : /FxiOS/.test(ua) ? "firefox" : "safari-ios";
+          if (/SamsungBrowser\//.test(ua)) return "samsung";
+          if (/Edg\/|EdgA\//.test(ua)) return "edge";
+          if (isOpera()) return "opera";
+          if (isFirefox()) return "firefox";
+          if (/Chrome\/|Chromium\//.test(ua)) return "chrome";
+          if (isSafariMac()) return "safari-mac";
+          return "generic";
+        }
+        function guideContent() {
+          var ar = document.documentElement.lang !== "en";
+          var kind = browserKind();
+          var names = { chrome: ar ? "كروم" : "Chrome", samsung: ar ? "متصفح سامسونج" : "Samsung Internet",
+            edge: ar ? "إيدج" : "Edge", firefox: ar ? "فايرفوكس" : "Firefox", opera: ar ? "أوبرا" : "Opera",
+            "safari-ios": ar ? "سفاري" : "Safari", "chrome-ios": ar ? "كروم على آيفون" : "Chrome on iPhone",
+            "safari-mac": ar ? "سفاري" : "Safari", generic: ar ? "متصفحك" : "your browser" };
+          var name = names[kind] || names.generic;
+          var dots = kind === "samsung" ? "☰" : kind === "safari-ios" || kind === "chrome-ios" ? "⬆" : "⋮";
+          var first = ar ? "تثبيت التطبيق" : "Install app";
+          var steps;
+          if (kind === "safari-ios" || kind === "chrome-ios") {
+            first = ar ? "إضافة إلى الشاشة الرئيسية" : "Add to Home Screen";
+            steps = ar ? ["افتح هذا الموقع في سفاري.", "اضغط زر المشاركة ⬆ في أسفل الشاشة.",
+              "اختر «إضافة إلى الشاشة الرئيسية» — ستجدها في القائمة.", "اضغط «إضافة»، وسيظهر المصحف بأيقونته على شاشتك."]
+              : ["Open this site in Safari.", "Tap the Share button ⬆ at the bottom.",
+              "Choose “Add to Home Screen” in the list.", "Tap “Add” — the Quran appears on your home screen."];
+          } else if (kind === "samsung") {
+            steps = ar ? ["اضغط علامة القائمة ☰ في أسفل متصفح سامسونج (المشاورة عليها في الصورة).",
+              "اختر «إضافة الصفحة إلى» ثم «الشاشة الرئيسية» — أو «تثبيت التطبيق» إن ظهرت أولًا.",
+              "أكّد الإضافة، وسيظهر المصحف بأيقونته على شاشتك ويعمل دون إنترنت."]
+              : ["Tap the ☰ menu at the bottom of Samsung Internet (highlighted in the picture).",
+              "Choose “Add page to”, then “Home screen” — or “Install app” if it appears first.",
+              "Confirm, and the Quran gets its own home-screen icon and works offline."];
+          } else if (kind === "firefox" && !isAndroid()) {
+            steps = ar ? ["فايرفوكس على الكمبيوتر لا يدعم تثبيت التطبيقات.",
+              "افتح المصحف في كروم أو إيدج، واضغط ⋮ ثم «تثبيت التطبيق» (أول اختيار).",
+              "أو احفظه في المفضلة هنا."]
+              : ["Firefox on desktop cannot install web apps.",
+              "Open the Quran in Chrome or Edge, tap ⋮, then “Install app” (the first option).",
+              "Or bookmark it here."];
+          } else if (kind === "safari-mac") {
+            first = "Add to Dock";
+            steps = ar ? ["من قائمة File في سفاري اختر «Add to Dock».",
+              "سيظهر المصحف بأيقونته في الـDock ويفتح كتطبيق مستقل."]
+              : ["In Safari's File menu, choose “Add to Dock”.",
+              "The Quran gets its own Dock icon and opens as its own app."];
+          } else {
+            steps = ar ? ["اضغط النقاط الثلاث ⋮ أعلى " + name + " (المشاورة عليها في الصورة).",
+              "اختر «تثبيت التطبيق» — وهو أول اختيار في القائمة — أو «إضافة إلى الشاشة الرئيسية».",
+              "أكّد التثبيت، وسيظهر المصحف بأيقونته على شاشتك ويعمل دون إنترنت."]
+              : ["Tap the three dots ⋮ at the top of " + name + " (highlighted in the picture).",
+              "Choose “Install app” — the first option in the menu — or “Add to Home screen”.",
+              "Confirm, and the Quran gets its own home-screen icon and works offline."];
+          }
+          return { kind: kind, name: name, dots: dots, first: first, steps: steps,
+            title: ar ? "تثبيت المصحف من " + name : "Install the Quran from " + name,
+            sub: ar ? "خطوات بسيطة، مرة واحدة فقط:" : "Simple steps, just once:",
+            second: ar ? "إضافة إلى الشاشة الرئيسية" : "Add to Home screen",
+            nativeBtn: ar ? "تثبيت الآن" : "Install now",
+            close: ar ? "إغلاق" : "Close",
+            guideBtn: ar ? "طريقة التثبيت" : "How to install" };
+        }
+        function renderGuide() {
+          if (!guide) return;
+          var g = guideContent();
+          document.getElementById("installGuideTitle").textContent = g.title;
+          document.getElementById("installGuideSub").textContent = g.sub;
+          document.getElementById("installDots").textContent = g.dots;
+          document.getElementById("installMockFirst").textContent = g.first;
+          document.getElementById("installMockSecond").textContent = g.second;
+          document.getElementById("installGuideSteps").innerHTML =
+            g.steps.map(function (st) { return "<li>" + st.replace(/</g, "&lt;") + "</li>"; }).join("");
+          var nb = document.getElementById("installGuideNativeBtn");
+          nb.textContent = g.nativeBtn;
+          nb.classList.toggle("hidden", !deferred);
+          document.getElementById("installGuideClose").textContent = g.close;
+          if (guideBtn) guideBtn.textContent = g.guideBtn;
+        }
+        function openGuide() { renderGuide(); if (guide) guide.classList.remove("hidden"); }
+        function closeGuide() { if (guide) guide.classList.add("hidden"); }
+        window.__openInstallGuide = openGuide;
+        window.__installBrowserKind = browserKind;
         function dismissedRecently() {
           var v = parseInt(lsGet(DISMISS_KEY) || "0", 10);
           return v > 0 && (Date.now() - v) < DISMISS_DAYS * 24 * 60 * 60 * 1000;
@@ -6612,6 +6798,7 @@
           subEl.textContent = s.sub;
           btn.textContent = s.btn;
           btn.classList.toggle("hidden", mode !== "prompt");
+          if (guideBtn) guideBtn.textContent = guideContent().guideBtn;
           closeBtn.setAttribute("aria-label", s.close);
           card.classList.remove("hidden");
         }
@@ -6626,6 +6813,21 @@
           card.classList.add("hidden");
         }
 
+        if (guideBtn) guideBtn.addEventListener("click", openGuide);
+        document.addEventListener("click", function (e) {
+          if (e.target && e.target.closest && e.target.closest("[data-install-guide]")) openGuide();
+        });
+        var guideClose = document.getElementById("installGuideClose");
+        if (guideClose) guideClose.addEventListener("click", closeGuide);
+        if (guide) guide.addEventListener("click", function (e) { if (e.target === guide) closeGuide(); });
+        var guideNative = document.getElementById("installGuideNativeBtn");
+        if (guideNative) guideNative.addEventListener("click", function () {
+          if (!deferred) return;
+          var ev = deferred; deferred = null; closeGuide(); ev.prompt();
+          if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (choice) {
+            if (choice && choice.outcome === "accepted") hideForever(); else snooze();
+          }).catch(snooze);
+        });
         window.addEventListener("beforeinstallprompt", function (e) {
           e.preventDefault();
           deferred = e;
@@ -6650,11 +6852,12 @@
         });
         closeBtn.addEventListener("click", snooze);
 
+        if (guideBtn) guideBtn.textContent = guideContent().guideBtn;
         if (isIOS() && eligible()) { mode = "ios"; render(); }
         else if (isOpera() && eligible()) { mode = "opera"; render(); }
         else if (isFirefox() && eligible()) { mode = "firefox"; render(); }
         else if (isSafariMac() && eligible()) { mode = "safari-mac"; render(); }
-        else if (isAndroid() && eligible()) {
+        else if ((isAndroid() || browserKind() === "chrome" || browserKind() === "edge" || browserKind() === "samsung") && eligible()) {
           /* متصفح أندرويد آخر (إيدج/سامسونج/بريف...): ننتظر حدث التثبيت الحقيقي،
              وإن لم يصل خلال ثوانٍ نعرض إرشادات القائمة العامة بدل الصمت. */
           setTimeout(function () {
@@ -6664,7 +6867,7 @@
 
         /* تحديث نص البطاقة عند تبديل لغة التطبيق */
         if (window.MutationObserver) {
-          new MutationObserver(function () { if (mode) render(); })
+          new MutationObserver(function () { if (mode) render(); if (guide && !guide.classList.contains("hidden")) renderGuide(); if (guideBtn) guideBtn.textContent = guideContent().guideBtn; })
             .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
         }
       })();
