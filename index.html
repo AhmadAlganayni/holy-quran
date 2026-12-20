@@ -213,6 +213,10 @@
       body.mushaf-full { background: #000; }
       body.mushaf-full:not(.has-qcolor) { --quran-color: #fdf6e3; }
       body.mushaf-full #surahView { padding: calc(3.55rem + env(safe-area-inset-top, 0px)) 0.55rem calc(3.3rem + env(safe-area-inset-bottom, 0px)); }
+      /* لوحة التخصيص داخل السورة: عائمة ثابتة تحت الشريط العلوي دائمًا،
+         لا في تدفق الصفحة أعلى موضع التمرير (كانت تفتح فوق الشاشة فتبدو
+         الأيقونة ميتة عند التمرير لأسفل السورة) */
+      #settingsPanel2:not(.hidden) { position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; margin-top: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
       body.mushaf-full #settingsPanel2 { display: none; }
       body.mushaf-full #settingsPanel2:not(.hidden) { display: block; position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.45); border-radius: 1.2rem; }
       .mushaf-chrome, .mushaf-topwidgets { display: none; }
@@ -942,6 +946,7 @@
           dlAudioProgress: function (d, t, pc) { return "جارٍ تنزيل الصوت… " + pc + "٪ (" + d + " من " + t + ")"; },
           dlAudioReady: "صوت هذا القارئ محفوظ ويعمل دون إنترنت ✓",
           audioOffline: "الصوت غير محفوظ على الجهاز. شغّل البيانات أو الإنترنت للاستماع، أو نزّل صوت القارئ من التخصيص.",
+          audioError: "تعذّر تشغيل الصوت الآن. حاول مرة أخرى.",
           setTajweed: "ألوان التجويد", tjOn: "تشغيل", tjOff: "إيقاف",
           tjNote: "تلوين أحكام التجويد في عرض السورة والعرض المتدفق فقط، من نص «القرآن الكريم المجود (ملون)» عبر AlQuran Cloud. وضع المصحف يبقى كما هو تمامًا بصفحته المدينة الدقيقة. مغلقة افتراضيًا حتى لا تشتت الحفظ.",
           setHl: "تظليل النص وتعليمه",
@@ -1110,6 +1115,7 @@
           dlAudioProgress: function (d, t, pc) { return "Downloading audio… " + pc + "% (" + d + " of " + t + ")"; },
           dlAudioReady: "This reciter's audio is saved and works offline ✓",
           audioOffline: "This audio is not saved on the device. Turn on data/internet to listen, or download the reciter from Customize.",
+          audioError: "Audio could not be played right now. Please try again.",
           setTajweed: "Tajweed colours", tjOn: "On", tjOff: "Off",
           tjNote: "Colour-codes tajweed rules in the surah and flowing views only, from the AlQuran Cloud tajweed edition. Mushaf mode stays exactly as it is, with its precise Madani page. Off by default so it never distracts memorization.",
           setHl: "Highlighting & marking text",
@@ -1874,7 +1880,11 @@
             var map = {};
             json.data.ayahs.forEach(function (a) { map[a.numberInSurah] = String(a.text); });
             tajweedCache[n] = map;
-            try { lsSet("holyquran-tajweed-" + n, JSON.stringify(map)); } catch (e) {}
+            /* السور الطويلة (البقرة) خريطتها ضخمة: لا تُحفظ في localStorage
+               حتى لا تطرد كاش السور/الإعدادات؛ نسخة Cache Storage في الـSW
+               (holy-quran-data) تكفي للأوفلاين. */
+            var _tjJson = JSON.stringify(map);
+            if (_tjJson.length < 150000) { try { lsSet("holyquran-tajweed-" + n, _tjJson); } catch (e) {} }
             delete tajweedFetch[n];
             return map;
           })
@@ -1909,21 +1919,53 @@
           var plain = w.map(function (p) { return p.t; }).join("").replace(/\u200c/g, "");
           var g = lookupGloss(plain);
           if (g && stripMarks(g[0]).replace(/[^ء-ي]/g, "") === normalizeWord(plain)) g = null;
-          var inner = w.map(function (p) {
+          /* علامة تشكيل في أول مقطع ملوّن (مثل ٰ في صِرَٰطَ: [n[ٰ]) بلا حرف
+             أساس داخل نفس الـspan تُرسم دائرة منقطة كبيرة بين الحروف.
+             ننقل آخر حرف+علاماته من المقطع السابق إلى المقطع الملوّن حتى
+             يبقى التشكيل على حرفه، والكلمة لا تنكسر. */
+          var COMB = "[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]";
+          var combStart = new RegExp("^" + COMB);
+          var clusterEnd = new RegExp("([^" + COMB.slice(1, -1) + "]" + COMB + "*)$");
+          var parts = w.map(function (p) { return { r: p.r, t: p.t.replace(/\u200c/g, "") }; });
+          for (var pi = 1; pi < parts.length; pi++) {
+            if (!combStart.test(parts[pi].t)) continue;
+            var prev = parts[pi - 1], mm = prev.t.match(clusterEnd);
+            if (mm && mm[1]) { prev.t = prev.t.slice(0, prev.t.length - mm[1].length); parts[pi].t = mm[1] + parts[pi].t; }
+            else parts[pi].t = "\u0640" + parts[pi].t;
+          }
+          if (parts.length && combStart.test(parts[0].t)) parts[0].t = "\u0640" + parts[0].t;
+          var inner = parts.map(function (p) {
             return p.r ? '<span class="tj-' + p.r + '">' + esc(p.t) + "</span>" : esc(p.t);
           }).join("");
           return '<span class="qword' + (g ? " has-gloss" : "") + '" data-word="' + esc(plain) + '" data-ayah="' + ayahNum + '">' + inner + "</span>";
         }).join(" ");
       }
+      var tajweedPending = {}, tajweedRetries = {};
       function ayahWordsHtml(text, surah, ayahNum) {
         if (!settings.tajweed) return wordsHtml(text, ayahNum);
         var map = tajweedCache[surah];
         if (map && map[ayahNum]) return tajweedWordsHtml(map[ayahNum], ayahNum);
-        fetchTajweed(surah).then(function () {
-          if (!settings.tajweed) return;
-          if (currentPage && pageLayout !== "mushaf") renderPage();
-          else if (current && current.meta.n === surah) renderSurah();
-        }).catch(function () {});
+        /* إعادة رسم واحدة فقط لكل سورة: كان كل آية تلحق .then خاصًا بها،
+           ففي البقرة (٢٨٦ آية) تُعاد إعادة رسم السورة ٢٨٦ مرة فتتجمد
+           الألوان ولا تظهر. */
+        if (!tajweedPending[surah]) {
+          tajweedPending[surah] = true;
+          fetchTajweed(surah).then(function () {
+            delete tajweedPending[surah]; tajweedRetries[surah] = 0;
+            if (!settings.tajweed) return;
+            if (currentPage && pageLayout !== "mushaf") renderPage();
+            else if (current && current.meta.n === surah) renderSurah();
+          }).catch(function () {
+            delete tajweedPending[surah];
+            /* فشل عابر (ازدحام تنزيل الموارد): محاولتان بعد مهلة، لا صمت دائم */
+            tajweedRetries[surah] = (tajweedRetries[surah] || 0) + 1;
+            if (tajweedRetries[surah] <= 2) setTimeout(function () {
+              if (!settings.tajweed) return;
+              if (currentPage && pageLayout !== "mushaf") renderPage();
+              else if (current && current.meta.n === surah) renderSurah();
+            }, 4000);
+          });
+        }
         return wordsHtml(text, ayahNum);
       }
 
@@ -2458,18 +2500,9 @@
             if (playingAyah !== null) stopAudio();
           });
         });
-        document.querySelectorAll("#settingsPanel [data-offline-dl], #settingsPanel2 [data-offline-dl]").forEach(function (b) {
-          b.addEventListener("click", function () { startResourceDownload(true); });
-        });
-        document.querySelectorAll("#settingsPanel [data-offline-pause], #settingsPanel2 [data-offline-pause]").forEach(function (b) {
-          b.addEventListener("click", function () { offlineState.paused = !offlineState.paused; refreshOfflineBox(); });
-        });
-        document.querySelectorAll("#settingsPanel [data-audio-dl], #settingsPanel2 [data-audio-dl]").forEach(function (b) {
-          b.addEventListener("click", function () { startAudioDownload(reciter); });
-        });
-        document.querySelectorAll("#settingsPanel [data-audio-del], #settingsPanel2 [data-audio-del]").forEach(function (b) {
-          b.addEventListener("click", function () { deleteAudioDownload(reciter); });
-        });
+        /* أزرار التنزيل تُدار بتفويض واحد على document (bindOfflineDelegation)
+           حتى لا يضيع المعالج عند إعادة رسم الصندوق ولا يتضاعف فيلغي
+           الإيقاف/الاستئناف نفسه بنفسه. */
         document.querySelectorAll("#settingsPanel #clearHlBtn, #settingsPanel2 #clearHlBtn").forEach(function (b) {
           b.addEventListener("click", function () {
             if (current) {
@@ -2505,6 +2538,7 @@
         document.getElementById("settingsPanel2").classList.add("hidden");
         if (willShow) {
           p.classList.remove("hidden"); renderSettings();
+          if (typeof refreshOfflineCounts === "function") refreshOfflineCounts();
           openBackLayer("settings", closeSettingsPanel, inSurah ? "view" : "home");
         } else syncBackLayerClosed("settings");
         document.getElementById("settingsBtn").setAttribute("aria-expanded", String(willShow && !inSurah));
@@ -3617,18 +3651,15 @@
         repeatCount = 0;
         audioPaused = false;
         var audioUrl = "https://cdn.islamic.network/quran/audio/128/ar." + reciter + "/" + ay.globalNumber + ".mp3";
-        if (!navigator.onLine) {
-          var selfPlay = function (cached) {
-            if (!cached) { showAudioOfflineMsg(); return; }
-            playAyahNow(s, a, audioUrl);
-          };
-          if (window.caches) caches.match(audioUrl).then(selfPlay).catch(function () { selfPlay(false); });
-          else selfPlay(false);
-          return;
-        }
+        /* لا نعتمد على navigator.onLine قبل المحاولة: يكذب أثناء المكالمات
+           وعلى 4G فيظهر «شغّل البيانات» والبيانات تعمل. نحاول دائمًا
+           (الكاش عبر الـSW أو الشبكة)، والرسالة بعد فشل فعلي فقط. */
+        audioRetried = false;
         playAyahNow(s, a, audioUrl);
       }
+      var currentAudioUrl = "", audioRetried = false;
       function playAyahNow(s, a, audioUrl) {
+        currentAudioUrl = audioUrl;
         audio.src = audioUrl;
         playingAyah = a;
         playingSurah = s;
@@ -3636,16 +3667,29 @@
         var stopBtn = document.getElementById("stopAudioBtn");
         if (stopBtn) stopBtn.classList.remove("hidden");
         var p = audio.play();
-        if (p && p.catch) p.catch(function () {
-          playingAyah = null; playingSurah = null; audioPaused = false; refreshPlayButtons();
-          if (!navigator.onLine) showAudioOfflineMsg();
+        if (p && p.catch) p.catch(function (err) {
+          if (err && err.name === "NotAllowedError") return;
+          handleAudioFailure(s, a, audioUrl);
         });
       }
-      audio.addEventListener("error", function () {
-        if (playingAyah !== null && !navigator.onLine) {
-          playingAyah = null; playingSurah = null; audioPaused = false;
-          refreshPlayButtons(); showAudioOfflineMsg();
+      function handleAudioFailure(s, a, audioUrl) {
+        if (playingAyah === null) return;
+        /* نسخة كاش تالفة/ناقصة من تنزيل قارئ متقطع قد تسمّم التشغيل
+           للأبد: احذفها وحاول من الشبكة مرة واحدة. */
+        if (!audioRetried && window.caches) {
+          audioRetried = true;
+          caches.open(OFFLINE_CACHES.audio).then(function (c) { return c.delete(audioUrl); })
+            .catch(function () {})
+            .then(function () { if (playingAyah === a && playingSurah === s) playAyahNow(s, a, audioUrl); });
+          return;
         }
+        playingAyah = null; playingSurah = null; audioPaused = false; refreshPlayButtons();
+        /* رسالة الأوفلاين فقط عند انقطاع فعلي؛ غير ذلك خطأ تشغيل عام */
+        if (!navigator.onLine) showAudioOfflineMsg();
+        else showAudioOfflineMsg(T().audioError);
+      }
+      audio.addEventListener("error", function () {
+        if (playingAyah !== null) handleAudioFailure(playingSurah, playingAyah, currentAudioUrl);
       });
       audio.addEventListener("pause", function () {
         if (playingAyah !== null && !audioPaused && !audio.ended && audio.currentTime > 0) {
@@ -3762,7 +3806,13 @@
         fetchSurahData(n).catch(function () {});
       }
       function prefetchSurahNeighbours(n) {
-        var run = function () { prefetchSurah(n - 1); prefetchSurah(n + 1); };
+        var run = function () {
+          prefetchSurah(n - 1); prefetchSurah(n + 1);
+          if (settings.tajweed) {
+            if (n > 1) fetchTajweed(n - 1).catch(function () {});
+            if (n < 114) fetchTajweed(n + 1).catch(function () {});
+          }
+        };
         if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2000 });
         else setTimeout(run, 400);
       }
@@ -3776,14 +3826,26 @@
       var OFFLINE_CACHES = { shell: "holy-quran-resources", fonts: "holy-quran-fonts", data: "holy-quran-data", audio: "holy-quran-audio" };
       var offlineState = { running: false, paused: false, done: 0, total: 0, failed: 0, complete: false };
       var audioDlState = { running: false, reciter: null, done: 0, total: 6236, failed: 0, completeFor: {} };
-      function showAudioOfflineMsg() {
+      var offlineToastTimer = null;
+      function showAudioOfflineMsg(msg) {
+        /* رسالة عابرة: تظهر وتختفي وحدها بعد ٣٫٥ ثانية، والضغط عليها
+           يخفيها فورًا. إعادة الإظهار المتكررة (أخطاء صوت متتالية) لا
+           تمدّ عمرها بلا نهاية. */
         var old = document.getElementById("offlineToast");
         if (old) old.remove();
+        if (offlineToastTimer) { clearTimeout(offlineToastTimer); offlineToastTimer = null; }
         var el = document.createElement("div");
         el.id = "offlineToast"; el.className = "offline-toast"; el.setAttribute("role", "alert");
-        el.textContent = T().audioOffline;
+        el.textContent = msg || T().audioOffline;
+        el.addEventListener("click", function () {
+          if (offlineToastTimer) { clearTimeout(offlineToastTimer); offlineToastTimer = null; }
+          el.remove();
+        });
         document.body.appendChild(el);
-        setTimeout(function () { if (el.parentNode) el.remove(); }, 6000);
+        offlineToastTimer = setTimeout(function () {
+          offlineToastTimer = null;
+          if (el.parentNode) el.remove();
+        }, 3500);
       }
       function offlineBoxHTML() {
         var t = T(), h = "";
@@ -3817,22 +3879,53 @@
         return h;
       }
       function refreshOfflineBox() {
-        document.querySelectorAll("#offlineBox").forEach(function (el) { el.innerHTML = offlineBoxHTML(); });
-        bindOfflineButtons();
+        /* أثناء التنزيل: حدّث النص والشريط في مكانهما دون استبدال الزر،
+           فلا تضيع ضغطة «إيقاف مؤقت/استئناف» بين pointerdown وclick. */
+        var inPlace = offlineState.running && !audioDlState.running;
+        document.querySelectorAll("#offlineBox").forEach(function (el) {
+          var pauseBtn = el.querySelector("[data-offline-pause]");
+          if (inPlace && pauseBtn) {
+            var t = T(), pc = offlineState.total ? Math.floor(offlineState.done * 100 / offlineState.total) : 0;
+            var note = el.querySelector(".set-note");
+            if (note) note.textContent = offlineState.paused
+              ? t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))
+              : t.dlProgress(num(offlineState.done), num(offlineState.total), num(pc));
+            var bar = el.querySelector(".offline-bar > i");
+            if (bar) bar.style.width = pc + "%";
+            pauseBtn.textContent = offlineState.paused ? t.dlResume : t.dlPause;
+          } else el.innerHTML = offlineBoxHTML();
+        });
       }
-      function bindOfflineButtons() {
-        document.querySelectorAll("[data-offline-dl]").forEach(function (b) {
-          b.onclick = function () { startResourceDownload(true); };
+      var offlineDelegationBound = false;
+      function bindOfflineDelegation() {
+        if (offlineDelegationBound) return;
+        offlineDelegationBound = true;
+        document.addEventListener("click", function (e) {
+          var t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("[data-offline-dl]")) { startResourceDownload(true); return; }
+          if (t.closest("[data-offline-pause]")) { offlineState.paused = !offlineState.paused; refreshOfflineBox(); return; }
+          if (t.closest("[data-audio-dl]")) { startAudioDownload(reciter); return; }
+          if (t.closest("[data-audio-del]")) { deleteAudioDownload(reciter); return; }
+          /* ضغطة خارج لوحة التخصيص العائمة تغلقها */
+          var panel2 = document.getElementById("settingsPanel2");
+          if (panel2 && !panel2.classList.contains("hidden") && !panel2.contains(t) &&
+              !t.closest("#settingsBtn2, #mtSettings, #settingsBtn")) {
+            closeSettingsPanel(); syncBackLayerClosed("settings");
+          }
         });
-        document.querySelectorAll("[data-offline-pause]").forEach(function (b) {
-          b.onclick = function () { offlineState.paused = !offlineState.paused; refreshOfflineBox(); };
-        });
-        document.querySelectorAll("[data-audio-dl]").forEach(function (b) {
-          b.onclick = function () { startAudioDownload(reciter); };
-        });
-        document.querySelectorAll("[data-audio-del]").forEach(function (b) {
-          b.onclick = function () { deleteAudioDownload(reciter); };
-        });
+      }
+      function refreshOfflineCounts() {
+        /* عند فتح التطبيق/التخصيص: اعرض التقدم الحقيقي من الكاش حتى يكون
+           زر «استئناف التنزيل» صادقًا حتى مع موفّر البيانات أو بعد إغلاق. */
+        if (offlineState.running || !window.caches) return Promise.resolve();
+        return cachedUrlSets().then(function (have) {
+          var items = resourceList();
+          offlineState.total = items.length;
+          offlineState.done = items.filter(function (it) { return have[it.url]; }).length;
+          offlineState.complete = offlineState.done >= offlineState.total;
+          refreshOfflineBox();
+        }).catch(function () {});
       }
       function resourceList() {
         var items = [], seen = {};
@@ -3866,7 +3959,7 @@
         return items;
       }
       function cachedUrlSets() {
-        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v49", "holy-quran-v48"];
+        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v50", "holy-quran-v49", "holy-quran-v48"];
         return Promise.all(names.map(function (name) {
           return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
             var set = {};
@@ -3915,7 +4008,11 @@
         });
       }
       function startResourceDownload(manual) {
-        if (offlineState.running || !window.caches) return Promise.resolve(false);
+        if (offlineState.running) { /* زر الاستئناف أثناء الإيقاف المؤقت */
+          if (offlineState.paused) { offlineState.paused = false; refreshOfflineBox(); }
+          return Promise.resolve(false);
+        }
+        if (!window.caches) return Promise.resolve(false);
         var conn = navigator.connection;
         if (!manual && conn && conn.saveData) { refreshOfflineBox(); return Promise.resolve(false); }
         offlineState.running = true; offlineState.paused = false; offlineState.complete = false;
@@ -3943,6 +4040,8 @@
         });
       }
       function scheduleOfflineResources() {
+        bindOfflineDelegation();
+        refreshOfflineCounts();
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         var go = function () { startResourceDownload(false); };
         window.addEventListener("appinstalled", go);
@@ -4026,6 +4125,9 @@
         document.title = surahName(meta) + " · " + T().docTitle;
         if (push) navHistory("#surah-" + n, stack);
         prefetchSurahNeighbours(n);
+        /* ألوان التجويد تُجلب بالتوازي مع فتح السورة لا بعد رسمها، حتى
+           تظهر مع النص لا متأخرة بعد وميض بلا ألوان */
+        if (settings.tajweed) fetchTajweed(n).catch(function () {});
         if (cache[n]) { current = cache[n]; renderSurah(); if (lang === "en" && !cache[n].transLoaded) loadTrans(n); return; }
         var saved = loadSavedSurah(n);
         if (saved) { cache[n] = saved; current = saved; renderSurah(); if (lang === "en" && !saved.transLoaded) loadTrans(n); return; }
