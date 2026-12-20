@@ -260,7 +260,9 @@
       /* صف مضغوط واحد: سابق/رئيسية/سورة/رقم الصفحة/اذهب/تالي — بلا تكرار */
       .mushaf-panel .mp-compact { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.3rem; margin-top: 0.4rem; }
       .mushaf-panel .mp-compact .pillbtn { min-height: 40px; padding: 0.2rem 0.5rem; font-size: 0.84rem; white-space: nowrap; flex: none; }
-      .mushaf-panel .mp-compact .mp-chevbtn { width: 40px; padding: 0.3rem 0; font-size: 1.25rem; line-height: 1; }
+      .mushaf-panel .mp-compact .mp-chevbtn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .mushaf-panel .mp-compact .mp-chevbtn svg { width: 24px; height: 24px; display: block; }
+      .mushaf-panel .mp-nav button { min-height: 44px; }
       .mushaf-panel .mp-compact .page-jump { display: flex; flex: 1 1 auto; min-width: 0; gap: 0.35rem; }
       .mushaf-panel .mp-compact .page-jump input { flex: 1 1 auto; min-width: 0; width: auto; text-align: center; }
       .mushaf-panel .pillbtn { background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.35); min-height: 40px; }
@@ -289,8 +291,9 @@
          the band (no pale hole), keeps its circle (no square), no border
          and no shadow (no outline, no overshoot past it), centred in the band. */
       .mushaf-line .ayah-end.selected, .mushaf-line .ayah-end.hl-yellow, .mushaf-line .ayah-end.hl-green, .mushaf-line .ayah-end.hl-pink, .mushaf-line .ayah-end.hl-blue { border-color: transparent; box-shadow: none; vertical-align: middle; transform: none; }
-      .mushaf-line .qword.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-      .mushaf-line .ayah-end.playing { background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+      .mushaf-line .qword { transition: background-color 0.45s ease; border-radius: 0.35rem; }
+      .mushaf-line .qword.playing { background: color-mix(in srgb, var(--gold) 26%, transparent); box-shadow: 0.35em 0 0 color-mix(in srgb, var(--gold) 26%, transparent), -0.35em 0 0 color-mix(in srgb, var(--gold) 26%, transparent); }
+      .mushaf-line .ayah-end.playing { background-color: color-mix(in srgb, var(--gold) 26%, transparent); }
       .mushaf-line .qword.hl-yellow { background: var(--hl-yellow); box-shadow: 0.75em 0 0 var(--hl-yellow), -0.75em 0 0 var(--hl-yellow); }
       .mushaf-line .ayah-end.hl-yellow { background-color: var(--hl-yellow); }
       .mushaf-line .qword.hl-green { background: var(--hl-green); box-shadow: 0.75em 0 0 var(--hl-green), -0.75em 0 0 var(--hl-green); }
@@ -457,7 +460,7 @@
       /* عرض السورة والوضع المتدفق: البسملة كما كانت قبل الشريط الأسود (طلب أحمد) — نص عادي متوسط بلا خلفية ولا إطار، وبلون الآيات نفسه (--quran-color) لا بلون التمييز الأخضر الذي لا يُقرأ على البطاقة الداكنة؛ الخط العثماني يبقى، وعنوان السورة يبقى بالشريط الأسود المذهّب. */
       .basmala.basmala-flow { font-size: 1.9rem; line-height: 1.9; color: var(--quran-color); background: none; border: 0; border-radius: 0; padding: 0; margin: 0 0 1rem; overflow: visible; }
       .ayah-num { display: inline-flex; width: 2.2rem; height: 2.2rem; margin: 0 0.22rem; transform: translateY(0.34rem); align-items: center; justify-content: center; border-radius: 999px; background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23c9a227' stroke-width='2'><circle cx='50' cy='6' r='3'/><circle cx='81' cy='19' r='3'/><circle cx='94' cy='50' r='3'/><circle cx='81' cy='81' r='3'/><circle cx='50' cy='94' r='3'/><circle cx='19' cy='81' r='3'/><circle cx='6' cy='50' r='3'/><circle cx='19' cy='19' r='3'/><circle cx='50' cy='50' r='39'/><circle cx='50' cy='50' r='35.5' stroke-width='1.3'/></svg>"); background-repeat: no-repeat; background-position: center; background-size: contain; background-color: transparent; color: var(--gold); font-size: 0.85rem; font-weight: 400; font-family: "Amiri Quran", "UthmanicHafs", serif; line-height: 1; vertical-align: baseline; }
-      .ayah-text { font-size: var(--quran-size, 1.55rem); line-height: 2.2; color: var(--quran-color); border-radius: 0.4rem; }
+      .ayah-text { font-size: var(--quran-size, 1.55rem); line-height: 2.2; color: var(--quran-color); border-radius: 0.55rem; transition: background-color 0.45s ease, box-shadow 0.45s ease; }
       /* الآيات والبسملة (عرض السورة + المتدفق) بالخط العثماني الرسمي مثل
          صورة أحمد؛ الحجم مضروب في 1.18 لأن رسم UthmanicHafs أصغر بصريًا
          من Amiri عند نفس الـ rem، فتظل القراءة بنفس الوضوح. وضع المصحف
@@ -466,7 +469,9 @@
       .ayah-text.font-quran { font-size: calc(var(--quran-size, 1.55rem) * 1.18); }
       button { touch-action: manipulation; }
       body.mushaf-full #versesBox, body.mushaf-full .mushaf-line { touch-action: manipulation; }
-      .ayah-text.playing { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+      /* تظليل لطيف أثناء القراءة: غسلة ذهبية دافئة ناعمة تنتقل بسلاسة بين
+         الآيات، لا مستطيل أخضر حاد؛ لا يقاتل ألوان التجويد ولا قلم التظليل. */
+      .ayah-text.playing { background: color-mix(in srgb, var(--gold) 24%, transparent); box-shadow: 0.45em 0 0 color-mix(in srgb, var(--gold) 24%, transparent), -0.45em 0 0 color-mix(in srgb, var(--gold) 24%, transparent); }
       @keyframes jumpFlash {
         0% { background: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 90%, transparent); }
         70% { background: color-mix(in srgb, var(--gold) 32%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent); }
@@ -607,6 +612,10 @@
     
       .offline-bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin: 0.4rem 0; }
       .offline-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+      .surah-play-fab { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 1rem; z-index: 54; width: 48px; height: 48px; min-height: 48px; border-radius: 999px; border: 1px solid rgba(212,175,90,.55); background: var(--accent); color: var(--on-accent, #fff); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.35); opacity: 0.94; }
+      .surah-play-fab svg { width: 22px; height: 22px; display: block; }
+      .surah-play-fab.on { background: var(--gold); color: #171713; }
+      body.mushaf-full .surah-play-fab { display: none; }
       .offline-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 200; max-width: min(92vw, 30rem); background: #1c1a14; color: #f3ead0; border: 1px solid rgba(212,175,55,.55); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.95rem; line-height: 1.6; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
     </style>
   </head>
@@ -751,6 +760,7 @@
       </div>
       <section class="settings hidden" id="settingsPanel2" aria-label="Customization"></section>
       <div id="surahBody"></div>
+      <button type="button" class="surah-play-fab hidden" id="surahPlayFab" aria-label="Play surah continuously"></button>
     </div>
 
 
@@ -1890,13 +1900,22 @@
         ["b", "إدغام متقاربين", "Idgham Mutaqaribayn", "#a1a1a1"]
       ];
       var tajweedCache = {}, tajweedFetch = {};
+      /* تحميل متزامن من كاش localStorage قبل أول رسم: إعادة الرسم قبل
+         وصول بيانات التجويد لا تُظهر نصًا عاديًا ثم ملوّنًا (plain-flash)
+         ما دامت نسخة محفوظة موجودة. */
+      function tajweedFromCache(n) {
+        if (tajweedCache[n]) return tajweedCache[n];
+        try {
+          var saved = JSON.parse(lsGet("holyquran-tajweed-" + n) || "null");
+          if (saved && saved[1]) { tajweedCache[n] = saved; return saved; }
+        } catch (e) {}
+        return null;
+      }
       function fetchTajweed(n) {
         if (tajweedCache[n]) return Promise.resolve(tajweedCache[n]);
         if (tajweedFetch[n]) return tajweedFetch[n];
-        try {
-          var saved = JSON.parse(lsGet("holyquran-tajweed-" + n) || "null");
-          if (saved && saved[1]) { tajweedCache[n] = saved; return Promise.resolve(saved); }
-        } catch (e) {}
+        var cachedMap = tajweedFromCache(n);
+        if (cachedMap) return Promise.resolve(cachedMap);
         tajweedFetch[n] = fetch(API + "/surah/" + n + "/quran-tajweed")
           .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
           .then(function (json) {
@@ -1966,8 +1985,11 @@
       var tajweedPending = {}, tajweedRetries = {};
       function ayahWordsHtml(text, surah, ayahNum) {
         if (!settings.tajweed) return wordsHtml(text, ayahNum);
-        var map = tajweedCache[surah];
+        var map = tajweedCache[surah] || tajweedFromCache(surah);
         if (map && map[ayahNum]) return tajweedWordsHtml(map[ayahNum], ayahNum);
+        /* خريطة موجودة لكن الآية غائبة منها: نص عادي بلا إعادة جلب،
+           وإلا دارت إعادة الرسم والجلب بلا نهاية. */
+        if (map) return wordsHtml(text, ayahNum);
         /* إعادة رسم واحدة فقط لكل سورة: كان كل آية تلحق .then خاصًا بها،
            ففي البقرة (٢٨٦ آية) تُعاد إعادة رسم السورة ٢٨٦ مرة فتتجمد
            الألوان ولا تظهر. */
@@ -2051,7 +2073,11 @@
       function closeAyahTools() {
         document.querySelectorAll(".ayah-wrap.expanded").forEach(function (w) { w.classList.remove("expanded"); });
       }
+      function sweepPressed() {
+        document.querySelectorAll(".qword.pressed").forEach(function (el) { el.classList.remove("pressed"); });
+      }
       function openAyahTools(wrap) {
+        sweepPressed();
         closeAyahTools();
         if (wrap) wrap.classList.add("expanded");
         openBackLayer("ayahTools", closeAyahTools, "view");
@@ -2462,8 +2488,10 @@
           '<div id="offlineBox">' + offlineBoxHTML() + '</div></div>';
         // النسخة الاحتياطية (حالة هادئة، بلا إلحاح)
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.backupTitle) + '</span>' +
-          '<p class="set-note" id="backupStatus2"></p>' +
-          '<div class="reset-row"><button type="button" class="segbtn" data-backup-export="1">' + esc(t.backupExport) + '</button></div></div>';
+          '<p class="set-note" id="backupStatus2">' + esc(backupStatusText()) + '</p>' +
+          '<div class="reset-row"><button type="button" class="segbtn" data-backup-export="1">' + esc(t.backupExport) + '</button>' +
+          '<button type="button" class="segbtn" data-backup-import="1">' + esc(t.backupImport) + '</button></div>' +
+          '<p class="set-note" id="backupMsg2"></p></div>';
         // التظليل
         h += '<div class="set-group"><span class="set-lbl">' + esc(t.setHl) + '</span><p class="set-note">' + esc(t.hlHelp) + "</p>" +
           '<div class="reset-row"><button type="button" class="segbtn" id="clearHlBtn">' + esc(t.clearHl) + "</button>" +
@@ -2479,6 +2507,8 @@
         });
         bindSettings();
         applyFontScale();
+        refreshBackupStatus();
+        if (typeof checkStorageRisk === "function") checkStorageRisk();
       }
       function bindSettings() {
         document.querySelectorAll("#settingsPanel [data-accent], #settingsPanel2 [data-accent]").forEach(function (b) {
@@ -3608,7 +3638,14 @@
       var audio = new Audio();
       var playingAyah = null;
       var playingSurah = null;
-      var continuous = true;
+      /* افتراضي أحمد: تشغيل آية واحدة يقف عند آخرها؛ التتابع اختيار
+         صريح (زر تتابع الآيات / الزر الطافي) ويُحفظ اختياره. */
+      var continuous = false;
+      try { continuous = localStorage.getItem("holyquran-continuous") === "1"; } catch (e) {}
+      function setContinuous(v) {
+        continuous = !!v;
+        try { localStorage.setItem("holyquran-continuous", continuous ? "1" : "0"); } catch (e) {}
+      }
       var repeatMode = false;
       var repeatCount = 0;
       var audioPaused = false; /* true pause: same ayah, same second, resumable */
@@ -3773,17 +3810,27 @@
           b.setAttribute("aria-label", isP ? T().pauseAyah(n) : (isCur ? T().resumeAyah(n) : T().playAyah(n)));
         });
         document.querySelectorAll(".ayah-text").forEach(function (tx) {
-          tx.classList.toggle("playing", Number(tx.getAttribute("data-ayah")) === playingAyah && (playingSurah === null || wrapSurah(tx) === null || wrapSurah(tx) === playingSurah));
+          tx.classList.toggle("playing", !audioPaused && Number(tx.getAttribute("data-ayah")) === playingAyah && (playingSurah === null || wrapSurah(tx) === null || wrapSurah(tx) === playingSurah));
         });
         document.querySelectorAll(".mushaf-line .qword, .mushaf-line .ayah-end").forEach(function (el) {
-          el.classList.toggle("playing", Number(el.getAttribute("data-ayah")) === playingAyah && (playingSurah === null || wrapSurah(el) === null || wrapSurah(el) === playingSurah));
+          el.classList.toggle("playing", !audioPaused && Number(el.getAttribute("data-ayah")) === playingAyah && (playingSurah === null || wrapSurah(el) === null || wrapSurah(el) === playingSurah));
         });
+        var fab = document.getElementById("surahPlayFab");
+        if (fab) {
+          var fabPlaying = playingAyah !== null && !audioPaused;
+          fab.innerHTML = fabPlaying ? ICO.pause : ICO.play;
+          fab.classList.toggle("on", fabPlaying);
+          fab.setAttribute("aria-pressed", String(fabPlaying));
+          fab.setAttribute("aria-label", fabPlaying ? T().stopSeq : T().continuous);
+          fab.title = fabPlaying ? T().stopSeq : T().continuous;
+        }
         if (lineSel) renderLineTools();
         if (typeof updateMushafChrome === "function") updateMushafChrome();
       }
-      function playAyah(s, a) {
+      function playAyah(s, a, keepContinuous) {
         if (!s || (!current && !currentPage)) return;
         if (playingAyah === a && playingSurah === s) { togglePauseAudio(); return; }
+        if (!keepContinuous) setContinuous(false);
         var ay = findAyah(s, a);
         if (!ay) return;
         repeatCount = 0;
@@ -3855,7 +3902,7 @@
             }
             if (idx >= 0 && idx + 1 < list.length) {
               var nx = list[idx + 1];
-              playAyah(currentPage ? nx.surah : current.meta.n, nx.numberInSurah);
+              playAyah(currentPage ? nx.surah : current.meta.n, nx.numberInSurah, true);
               advanced = true;
             }
           }
@@ -3895,6 +3942,7 @@
         clearLineSel();
         surahView.classList.add("hidden");
         indexView.classList.remove("hidden");
+        var _fab0 = document.getElementById("surahPlayFab"); if (_fab0) _fab0.classList.add("hidden");
         document.title = T().docTitle;
         if (push && (location.hash || (history.state && history.state.layer))) {
           backEntryReplaced();
@@ -4290,6 +4338,7 @@
       }
 
       function renderSurah() {
+        sweepPressed();
         var d = current, meta = d.meta, n = meta.n;
         var t = T();
         var info = infoOf(n);
@@ -4470,27 +4519,45 @@
         if (vb && !vb._lpBound) {
           vb._lpBound = true;
           var pressTimer = null, pressWord = null, longFired = false, pressX = 0, pressY = 0;
+          var pressId = null, pressDown = false;
           function clearPress() {
             if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-            if (pressWord) pressWord.classList.remove("pressed");
+            pressDown = false; pressId = null;
+            document.querySelectorAll(".qword.pressed").forEach(function (el) { el.classList.remove("pressed"); });
             pressWord = null;
           }
+          function armPress(fn) {
+            var myId = pressId;
+            pressTimer = setTimeout(function () {
+              pressTimer = null;
+              if (!pressDown || pressId !== myId) return;
+              fn();
+            }, 550);
+          }
+          /* الإفلات خارج صندوق الآيات (على الأدوات/الشريط/الهوامش) يجب أن
+             يلغي الضغطة أيضًا، وإلا علقت العلامة وفتحت القائمة وحدها. */
+          window.__hqClearPress = clearPress;
+          if (!document._hqPressClearBound) {
+            document._hqPressClearBound = true;
+            ["pointerup", "pointercancel"].forEach(function (ev) {
+              document.addEventListener(ev, function () { if (window.__hqClearPress) window.__hqClearPress(); }, { passive: true });
+            });
+            window.addEventListener("scroll", function () { if (window.__hqClearPress) window.__hqClearPress(); }, { passive: true });
+          }
           vb.addEventListener("pointerdown", function (e) {
+            clearPress();
             longFired = false;
+            pressDown = true;
+            pressId = (e.pointerId !== undefined ? e.pointerId : "mouse");
             pressX = e.clientX || 0; pressY = e.clientY || 0;
             var w = e.target.closest ? e.target.closest(".qword") : null;
             var nb = e.target.closest ? e.target.closest(".ayah-num, .ayah-end") : null;
             if (w) {
               pressWord = w; w.classList.add("pressed");
-              pressTimer = setTimeout(function () {
+              armPress(function () {
                 longFired = true;
                 var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                 hideHlBar();
-                /* Long-press opens the ayah's options menu ONLY — the
-                   word's meaning is NOT shown automatically; it is
-                   reached via the menu's «المعنى» button. In Mushaf
-                   lines it also SELECTS the whole ayah (tan tint) so it
-                   can be copied. Highlighting is only the pen inside this menu. */
                 var sLp = wrapSurah(w), aLp = Number(w.getAttribute("data-ayah"));
                 lineSelWord = { word: w.getAttribute("data-word"), s: sLp, a: aLp };
                 if (sLp && aLp) {
@@ -4504,26 +4571,21 @@
                   }
                 }
                 clearPress();
-              }, 550);
+              });
             } else if (nb) {
-              /* Long-press on the ayah-end number: nothing pops up.
-                 Asbab etc. live inside the long-press-on-a-word menu. */
+              /* Long-press on the ayah-end number: nothing pops up. */
             } else {
-              /* Flowing view: the ayah text has no per-word spans, so a
-                 long-press on it opens that ayah's tools (expand the
-                 ayah) instead of highlighting — highlighting is the pen
-                 button / the ayah-end number. */
               var at = e.target.closest ? e.target.closest(".ayah-text") : null;
               if (at) {
                 var wrap = at.closest ? at.closest(".ayah-wrap") : null;
                 if (wrap) {
-                  pressTimer = setTimeout(function () {
+                  armPress(function () {
                     longFired = true;
                     var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                     hideHlBar();
                     openAyahTools(wrap);
                     clearPress();
-                  }, 550);
+                  });
                 }
               } else {
                 var mb = e.target.closest ? e.target.closest("[data-mark]") : null;
@@ -4531,21 +4593,19 @@
                   var sNum = wrapSurah(mb);
                   var an2 = Number(mb.getAttribute("data-mark"));
                   if (sNum && an2) {
-                    pressTimer = setTimeout(function () {
+                    armPress(function () {
                       longFired = true;
                       var sel = window.getSelection(); if (sel) sel.removeAllRanges();
                       hideHlBar();
                       openHlColorMenu(sNum, an2, mb);
                       clearPress();
-                    }, 550);
+                    });
                   }
                 }
               }
             }
           });
-          ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(function (ev) { vb.addEventListener(ev, clearPress, { passive: true }); });
-          /* A drag (swipe or text selection) is not a long-press: cancel it
-             once the finger moves, so a highlight never fires by mistake. */
+          ["pointerleave", "scroll"].forEach(function (ev) { vb.addEventListener(ev, clearPress, { passive: true }); });
           vb.addEventListener("pointermove", function (e) {
             if (pressTimer && (Math.abs((e.clientX || 0) - pressX) > 10 || Math.abs((e.clientY || 0) - pressY) > 10)) clearPress();
           }, { passive: true });
@@ -4564,9 +4624,22 @@
         var ct = document.getElementById("contToggle");
         if (ct) ct.addEventListener("click", function () {
           if (playingAyah !== null) { togglePauseAudio(); return; }
-          continuous = true;
-          playAyah(current.meta.n, 1);
+          setContinuous(true);
+          playAyah(current.meta.n, 1, true);
         });
+        var fab = document.getElementById("surahPlayFab");
+        if (fab && !fab._bound) {
+          fab._bound = true;
+          fab.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (!current) return;
+            if (playingAyah !== null && playingSurah === current.meta.n) { togglePauseAudio(); return; }
+            setContinuous(true);
+            var startA = 1;
+            playAyah(current.meta.n, startA, true);
+          });
+        }
+        if (fab) fab.classList.toggle("hidden", !current);
         var tt = document.getElementById("tipsToggle");
         if (tt) tt.addEventListener("click", function () {
           var box = tt.closest(".tips");
@@ -4916,15 +4989,15 @@
       function mushafPlayToggle() {
         if (playingAyah !== null) { togglePauseAudio(); return; }
         if (!currentPage || !currentPage.ayahs || !currentPage.ayahs.length) return;
-        continuous = true;
-        playAyah(currentPage.ayahs[0].surah, currentPage.ayahs[0].numberInSurah);
+        setContinuous(true);
+        playAyah(currentPage.ayahs[0].surah, currentPage.ayahs[0].numberInSurah, true);
       }
       function mushafStepAyah(dir) {
         if (!currentPage || !currentPage.ayahs || !currentPage.ayahs.length) return;
         var list = currentPage.ayahs, idx = -1;
         for (var i = 0; i < list.length; i++) { if (list[i].surah === playingSurah && list[i].numberInSurah === playingAyah) { idx = i; break; } }
         var nx = list[Math.max(0, Math.min(list.length - 1, idx + dir))];
-        if (nx) { continuous = true; playAyah(nx.surah, nx.numberInSurah); }
+        if (nx) { setContinuous(true); playAyah(nx.surah, nx.numberInSurah, true); }
       }
       function bindMushafChrome() {
         var set = function (id, ico) { var e = document.getElementById(id); if (e) e.innerHTML = ico; };
@@ -5521,6 +5594,7 @@
         hideHlColorMenu();
       }
       function renderLineTools() {
+        sweepPressed();
         var lt = document.getElementById("lineTools");
         if (!lt || !lineSel) return;
         /* Ayah menu must never sit under the bottom widget panel:
@@ -5950,6 +6024,7 @@
         else setTimeout(run, 350);
       }
       function renderPage() {
+        sweepPressed();
         var d = currentPage, n = d.number;
         var t = T();
         var surahsOnPage = [];
@@ -6174,8 +6249,12 @@
         document.getElementById("homePageGoBtn").textContent = t.goBtn;
         document.getElementById("mpIndex").textContent = t.back;
         var mpPrevBtn = document.getElementById("mpPrev"), mpNextBtn = document.getElementById("mpNext");
-        mpPrevBtn.textContent = lang === "ar" ? "›" : "‹";
-        mpNextBtn.textContent = lang === "ar" ? "‹" : "›";
+        /* مصحف عربي: التالية لليسار، السابقة لليمين؛ الإنجليزية عكسها.
+           شيفرون SVG كبير واضح في نص الدايرة بدل حرف صغير ملخبط. */
+        var chevR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+        var chevL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+        mpPrevBtn.innerHTML = lang === "ar" ? chevR : chevL;
+        mpNextBtn.innerHTML = lang === "ar" ? chevL : chevR;
         mpPrevBtn.setAttribute("aria-label", t.prevPage); mpPrevBtn.title = t.prevPage;
         mpNextBtn.setAttribute("aria-label", t.nextPage); mpNextBtn.title = t.nextPage;
         document.getElementById("mpGo").textContent = t.goBtn;
@@ -6251,6 +6330,7 @@
       });
       document.addEventListener("click", function (e) {
         if (e.target.closest && e.target.closest("[data-backup-export]")) exportBackup();
+        if (e.target.closest && e.target.closest("[data-backup-import]")) document.getElementById("backupFileInput").click();
       });
       document.getElementById("backupImportBtn").addEventListener("click", function () {
         document.getElementById("backupFileInput").click();
@@ -6262,9 +6342,11 @@
         r.onload = function () {
           var ok = false;
           try { ok = applyBackup(JSON.parse(r.result)); } catch (err) { ok = false; }
-          document.getElementById("backupMsg").textContent = ok ? T().backupDone : T().backupBad;
+          var _bm = ok ? T().backupDone : T().backupBad;
+          document.getElementById("backupMsg").textContent = _bm;
+          var _bm2 = document.getElementById("backupMsg2"); if (_bm2) _bm2.textContent = _bm;
         };
-        r.onerror = function () { document.getElementById("backupMsg").textContent = T().backupBad; };
+        r.onerror = function () { document.getElementById("backupMsg").textContent = T().backupBad; var _bm3 = document.getElementById("backupMsg2"); if (_bm3) _bm3.textContent = T().backupBad; };
         r.readAsText(f);
         e.target.value = "";
       });
