@@ -15,25 +15,102 @@
     <script>
       /* تسجيل عامل الخدمة فورًا (لا ننتظر اكتمال تحميل الصفحة) حتى يصبح
          التثبيت على الشاشة الرئيسية متاحًا من أول زيارة */
-      if ('serviceWorker' in navigator) {
+      /* تحديث تلقائي عند فتح التطبيق (v55): أول ما المستخدم يفتح — أو يرجع
+         للواجهة بعد غياب — نفحص فورًا عن نسخة جديدة، وإن وُجدت تُفعَّل
+         ويُعاد التحميل مرة واحدة من غير أي تدخل أو إزعاج، مع الحفاظ على
+         الصفحة المحفوظة/العلامة المرجعية وكل الإعدادات: قبل إعادة التحميل
+         نلتقط المكان الحالي (صفحة/سورة/موضع تمرير) ونرجع إليه بعده.
+         الفحص لا يعطّل الفتح أبدًا: كلّه غير متزامن، والأوفلاين يفتح من
+         الكاش فورًا. كاشات الموارد/الصوت لا تُمسّ. */
+      (function () {
+        var PLACE_KEY = 'holyquran-update-place';
+        var RELOAD_KEY = 'holyquran-sw-reloaded-at';
+        /* استرجاع المكان بعد إعادة تحميل التحديث: إن ضاع الهاش نعيده من
+           اللقطة قبل أن يقرأ التطبيق مكانه، فنهبط على نفس الصفحة/السورة. */
+        try {
+          var snapRaw = sessionStorage.getItem(PLACE_KEY);
+          if (snapRaw) {
+            sessionStorage.removeItem(PLACE_KEY);
+            var snap = JSON.parse(snapRaw);
+            if (snap && snap.hash && /^#(page|surah)-\d+$/.test(snap.hash) &&
+                !/^#(page|surah)-\d+$/.test(location.hash)) {
+              try { history.replaceState(null, '', location.pathname + location.search + snap.hash); } catch (e) {}
+            }
+            if (snap && snap.lastPlace) {
+              try { localStorage.setItem('holyquran-last-place', snap.lastPlace); } catch (e) {}
+            }
+          }
+        } catch (e) {}
+        if (!('serviceWorker' in navigator)) return;
         var hadController = !!navigator.serviceWorker.controller;
+        function snapshotPlace() {
+          try {
+            var hash = /^#(page|surah)-\d+$/.test(location.hash) ? location.hash : '';
+            var lastPlace = null;
+            try { lastPlace = localStorage.getItem('holyquran-last-place'); } catch (e) {}
+            /* الهاش الحالي هو المكان الحقيقي: ثبّته في آخر مكان محفوظ حتى
+               لو لم يكن محفوظًا بعد، من غير مساس بالعلامة المرجعية. */
+            var m = hash.match(/^#(page|surah)-(\d+)$/);
+            if (m) {
+              var y = 0;
+              try { var prev = JSON.parse(lastPlace || 'null'); if (prev && prev.v === m[1] && prev.n === Number(m[2])) y = prev.y || 0; } catch (e) {}
+              if (m[1] === 'surah') y = window.scrollY || y;
+              lastPlace = JSON.stringify({ v: m[1], n: Number(m[2]), y: y });
+              try { localStorage.setItem('holyquran-last-place', lastPlace); } catch (e) {}
+              if (m[1] === 'page') { try { localStorage.setItem('holyquran-last-mushaf-page', m[2]); } catch (e) {} }
+            }
+            sessionStorage.setItem(PLACE_KEY, JSON.stringify({ hash: hash, lastPlace: lastPlace, ts: Date.now() }));
+          } catch (e) {}
+        }
+        function activateWaiting(reg) {
+          if (reg && reg.waiting && navigator.serviceWorker.controller) {
+            snapshotPlace();
+            try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+          }
+        }
         navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
-          var checkUpdate = function () { if (reg) reg.update().catch(function () {}); };
-          document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'visible') checkUpdate();
+          if (!reg) return;
+          var checkUpdate = function () {
+            activateWaiting(reg);
+            /* فحص فوري؛ الأوفلاين يفشل بهدوء ويفتح التطبيق من الكاش */
+            try {
+              var pr = reg.update();
+              if (pr && pr.then) pr.then(function () { activateWaiting(reg); }).catch(function () {});
+            } catch (e) {}
+          };
+          reg.addEventListener('updatefound', function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', function () {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                snapshotPlace();
+                try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+              }
+            });
           });
+          checkUpdate(); /* فحص فوري عند كل فتح */
+          var hiddenAt = 0;
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+            if (document.visibilityState === 'visible' && Date.now() - hiddenAt > 15000) checkUpdate();
+          });
+          window.addEventListener('pageshow', function (e) { if (e.persisted) checkUpdate(); });
           window.addEventListener('online', checkUpdate);
         }).catch(function () {});
-        /* تحديث جديد سيطر: أعد التحميل مرة واحدة فقط (لا عند أول تثبيت) */
+        /* نسخة جديدة سيطرت: إعادة تحميل واحدة تلقائيًا (لا عند أول تثبيت،
+           ولا حلقة: حارس زمني يمنع إعادة ثانية خلال ٢٠ ثانية) */
         navigator.serviceWorker.addEventListener('controllerchange', function () {
           if (!hadController) { hadController = true; return; }
           try {
-            if (sessionStorage.getItem('holyquran-sw-reloaded')) return;
-            sessionStorage.setItem('holyquran-sw-reloaded', '1');
+            var last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+            if (Date.now() - last < 20000) return;
+            sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+            sessionStorage.removeItem('holyquran-sw-reloaded');
           } catch (e) {}
+          snapshotPlace();
           window.location.reload();
         });
-      }
+      })();
     </script>
     <title>الْقُرْآنُ الْكَرِيمُ | The Holy Quran</title>
     <meta name="description" content="The Holy Quran in Arabic and English: Uthmani script with full tashkeel, Tafsir al-Muyassar, Sahih International translation, reasons for revelation where reliably established, and memorization maps for all 114 surahs. الْقُرْآنُ الْكَرِيمُ بالعربية والإنجليزية: الرسم العثماني كامل التشكيل، التفسير الميسّر، أسباب النزول الموثّقة، وخرائط الحفظ للسور الـ114 كلها." />

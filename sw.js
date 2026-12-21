@@ -5,7 +5,7 @@
    user downloaded stays on the phone. Audio is excluded from the auto
    download: it is served cache-first only if the user downloaded that
    reciter; otherwise it streams from the network. */
-var CACHE = 'holy-quran-v54';
+var CACHE = 'holy-quran-v55';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -14,6 +14,10 @@ var KEEP = [CACHE, FONT_CACHE, DATA_CACHE, AUDIO_CACHE, RES_CACHE];
 var ASSETS = ['./', './index.html', './emblem.png', './manifest.webmanifest', './icon-192.png?v=40', './icon-512.png?v=40'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+});
+/* الصفحة تطلب تفعيل النسخة الجديدة فورًا عند فتح التطبيق (v55) */
+self.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
