@@ -3630,7 +3630,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         }
         openBackLayer("mushafIndex", closeMushafIndex, "home");
       }
-      document.getElementById("mushafFab").addEventListener("click", function () { openPage(lastMushafPage || 1, true); }); /* اختصار عائم: يفتح على آخر صفحة مباشرة (طلب أحمد) */
+      document.getElementById("mushafFab").addEventListener("click", function () { openPage(lastMushafPage || 1, true, true); }); /* اختصار عائم: يفتح على آخر صفحة مباشرة، والرجوع خطوة للعرض السابق (سورة/رئيسية) لا للرئيسية دائمًا */
       document.getElementById("miContinue").addEventListener("click", function () {
         hideMushafIndexForPage();
         openPage(lastMushafPage || 1, true, true);
@@ -4075,7 +4075,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         }
       });
 
-      function navHistory(url, stack) {
+      function navHistory(url, stack, fromY) {
         // Keep at most one view entry above home: navigating view -> view
         // replaces the current entry, so the phone back button goes straight
         // from any surah/page to the index instead of stepping back view by view.
@@ -4083,7 +4083,15 @@ body.mushaf-full .mushaf-fab { display: none; }
         // stack=true (search -> surah -> Mushaf) pushes instead, so back
         // retraces each step: Mushaf -> normal -> search results.
         dropViewBackLayers();
-        if (stack) { history.pushState(backNextState(null), "", url); return; }
+        if (stack) {
+          /* Stamp the entry we are leaving with its scroll position, so
+             back returns to the exact previous view AND place. */
+          try {
+            var _cur = history.state || {};
+            if (!_cur.layer) history.replaceState({ hq: 1, seq: backCurrentSeq, layer: null, y: (typeof fromY === "number" ? fromY : window.scrollY) || 0 }, "", location.href);
+          } catch (e) {}
+          history.pushState(backNextState(null), "", url); return;
+        }
         if (/^#(surah|page)-\d+$/.test(location.hash)) {
           backEntryReplaced();
           history.replaceState(backNextState(null), "", url);
@@ -4475,6 +4483,7 @@ body.mushaf-full .mushaf-fab { display: none; }
       }
 
       function openSurah(n, push, stack) {
+        var _fromY = window.scrollY || 0;
         dropViewBackLayers();
         stopAudio();
         requestedN = n;
@@ -4484,14 +4493,14 @@ body.mushaf-full .mushaf-fab { display: none; }
         requestedPage = null;
         hideHlBar();
         clearLineSel();
-        homeScrollY = window.scrollY;
+        if (!indexView.classList.contains("hidden")) homeScrollY = window.scrollY;
         indexView.classList.add("hidden");
         surahView.classList.remove("hidden");
         window.scrollTo(0, 0);
         var meta = metaOf(n);
         topTitle.textContent = surahName(meta);
         document.title = surahName(meta) + " · " + T().docTitle;
-        if (push) navHistory("#surah-" + n, stack);
+        if (push) navHistory("#surah-" + n, stack, _fromY);
         prefetchSurahNeighbours(n);
         /* ألوان التجويد تُجلب بالتوازي مع فتح السورة لا بعد رسمها، حتى
            تظهر مع النص لا متأخرة بعد وميض بلا ألوان */
@@ -6126,6 +6135,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         ensurePageAyahMoves(n);
       }
       function openPage(n, push, stack) {
+        var _fromY = window.scrollY || 0;
         dropViewBackLayers();
         stopAudio();
         requestedPage = n;
@@ -6135,13 +6145,13 @@ body.mushaf-full .mushaf-fab { display: none; }
         current = null; requestedN = null;
         hideHlBar();
         clearLineSel();
-        homeScrollY = window.scrollY;
+        if (!indexView.classList.contains("hidden")) homeScrollY = window.scrollY;
         indexView.classList.add("hidden");
         surahView.classList.remove("hidden");
         window.scrollTo(0, 0);
         topTitle.textContent = T().pageTitle(n);
         document.title = T().pageTitle(n) + " · " + T().docTitle;
-        if (push) navHistory("#page-" + n, stack);
+        if (push) navHistory("#page-" + n, stack, _fromY);
         loadMushafPageFont(n);
         loadPageLines(n);
         if (pageCache[n]) { repairCachedPageAyahs(n); currentPage = pageCache[n]; renderPage(); if (lang === "en" && !pageCache[n].transLoaded) loadPageTrans(n); return; }
@@ -6533,9 +6543,9 @@ body.mushaf-full .mushaf-fab { display: none; }
         e.target.value = "";
       });
 
-      function syncViewFromHash() {
+      function syncViewFromHash(restoreY) {
         var m = location.hash.match(/^#surah-(\d+)$/);
-        if (m) openSurah(Number(m[1]), false);
+        if (m) { pendingRestoreY = (typeof restoreY === "number" && restoreY > 0) ? restoreY : null; openSurah(Number(m[1]), false); }
         else {
           var mp = location.hash.match(/^#page-(\d+)$/);
           if (mp) openPage(Number(mp[1]), false);
@@ -6549,7 +6559,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         backCurrentSeq = destSeq;
         if (destSeq > prevSeq) {
           /* Forward: never reopen a menu; only follow view entries. */
-          if (!st.layer) syncViewFromHash();
+          if (!st.layer) syncViewFromHash(st.y);
           return;
         }
         var top = backLayers[backLayers.length - 1];
@@ -6610,7 +6620,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           history.back();
           return;
         }
-        syncViewFromHash();
+        syncViewFromHash(st.y);
       });
 
       /* ---------- تتبّع موضع التمرير داخل السورة (للعودة إلى نفس المكان) ---------- */
