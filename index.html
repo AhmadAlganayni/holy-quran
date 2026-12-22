@@ -447,7 +447,7 @@
       .mi-empty { text-align: center; color: #cfc6ab; line-height: 1.9; padding: 2rem 1rem; }
       .mi-ayah-text { display: block; font-size: 1.05rem; line-height: 1.9; color: #fdf6e3; }
       .mi-ayah-text mark { background: rgba(242,201,76,.35); color: #ffe9a8; border-radius: 0.25rem; padding: 0 0.15rem; }
-      .mushaf-fab { position: fixed; bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 1.1rem; z-index: 60; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.8rem 1.25rem; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); border: none; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+      .mushaf-fab { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); z-index: 60; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; height: 48px; min-height: 48px; padding: 0 1.1rem; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); border: none; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
       .marks-card { background: var(--surface); border: 1px solid var(--border); border-radius: 1.5rem; padding: 1.1rem 1.25rem 1.25rem; margin-top: 1rem; }
       .marks-card h2 { margin: 0; font-size: 1.05rem; color: var(--accent-ink); display: flex; align-items: center; gap: 0.5rem; }
       .marks-card .marks-sub { margin: 0.35rem 0 0; font-size: 0.875rem; line-height: 1.9; color: var(--dim); }
@@ -725,6 +725,8 @@
       .surah-play-fab { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 1rem; z-index: 54; width: 48px; height: 48px; min-height: 48px; border-radius: 999px; border: 1px solid rgba(212,175,90,.55); background: var(--accent); color: var(--on-accent, #fff); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.35); opacity: 0.94; }
       .surah-play-fab svg { width: 22px; height: 22px; display: block; }
       .surah-play-fab.on { background: var(--gold); color: #171713; }
+body.mushaf-full .mushaf-fab { display: none; }
+#surahView, #indexView { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
       body.mushaf-full .surah-play-fab { bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px)); z-index: 56; }
       body.mushaf-full.mushaf-panel-open .surah-play-fab { bottom: calc(15.5rem + env(safe-area-inset-bottom, 0px)); }
       .offline-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 200; max-width: min(92vw, 30rem); background: #1c1a14; color: #f3ead0; border: 1px solid rgba(212,175,55,.55); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.95rem; line-height: 1.6; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
@@ -768,7 +770,6 @@
         <button type="button" class="shortcut-btn" data-panel="planCard" aria-expanded="false"><span id="scPlanLbl"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button type="button" class="shortcut-btn" data-panel="backupCard" aria-expanded="false"><span id="scBackupLbl"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
-      <button type="button" class="mushaf-fab" id="mushafFab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span id="mushafFabLbl"></span></button>
 
       <section class="marks-card hidden" id="marksCard" aria-label="Surah status markers">
         <h2 id="marksTitle"></h2>
@@ -873,6 +874,8 @@
       <div id="surahBody"></div>
       <button type="button" class="surah-play-fab hidden" id="surahPlayFab" aria-label="Play surah continuously"></button>
     </div>
+    <!-- اختصار المصحف الطافي: أسفل اليمين قصاد زر التشغيل أسفل الشمال (طلب أحمد) -->
+    <button type="button" class="mushaf-fab" id="mushafFab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span id="mushafFabLbl"></span></button>
 
 
     <!-- لوحة معنى الكلمة / سبب نزول الآية -->
