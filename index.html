@@ -1104,6 +1104,9 @@ body.mushaf-full .mushaf-fab { display: none; }
           dlAudio: "تنزيل صوت هذا القارئ", dlAudioDel: "حذف صوت هذا القارئ", dlAudioNote: "الصوتيات لا تُنزَّل تلقائيًا. تنزيل قارئ كامل يقارب ١ جيجابايت؛ نزّله فقط إن أردت الاستماع دون إنترنت.",
           dlAudioProgress: function (d, t, pc) { return "جارٍ تنزيل الصوت… " + pc + "٪ (" + d + " من " + t + ")"; },
           dlAudioReady: "صوت هذا القارئ محفوظ ويعمل دون إنترنت ✓",
+          stBreakdown: function (f, d, a, o) { return "المساحة الفعلية: خطوط المصحف " + f + " · النصوص والتفسير " + d + " · الصوت المحفوظ " + a + (o ? " · عناصر مضخّمة تحتاج تنظيفًا: " + o : ""); },
+          stCleanup: "تنظيف المساحة المضخّمة", stCleaning: "جارٍ تنظيف المساحة في الخلفية دون حذف أي مورد يعمل…",
+          stCleaned: "تم تنظيف المساحة ✓ الموارد كلها محفوظة كما هي.",
           audioOffline: "الصوت غير محفوظ على الجهاز. شغّل البيانات أو الإنترنت للاستماع، أو نزّل صوت القارئ من التخصيص.",
           audioError: "تعذّر تشغيل الصوت الآن. حاول مرة أخرى.",
           setTajweed: "ألوان التجويد", tjOn: "تشغيل", tjOff: "إيقاف",
@@ -1280,6 +1283,9 @@ body.mushaf-full .mushaf-fab { display: none; }
           dlAudio: "Download this reciter's audio", dlAudioDel: "Delete this reciter's audio", dlAudioNote: "Audio is not auto-downloaded. A full reciter is about 1 GB; download only if you want offline listening.",
           dlAudioProgress: function (d, t, pc) { return "Downloading audio… " + pc + "% (" + d + " of " + t + ")"; },
           dlAudioReady: "This reciter's audio is saved and works offline ✓",
+          stBreakdown: function (f, d, a, o) { return "Actual space: Mushaf fonts " + f + " · texts & tafsir " + d + " · saved audio " + a + (o ? " · bloated items needing cleanup: " + o : ""); },
+          stCleanup: "Clean bloated space", stCleaning: "Cleaning space in the background without removing any working resource…",
+          stCleaned: "Space cleaned ✓ All resources kept as they are.",
           audioOffline: "This audio is not saved on the device. Turn on data/internet to listen, or download the reciter from Customize.",
           audioError: "Audio could not be played right now. Please try again.",
           setTajweed: "Tajweed colours", tjOn: "On", tjOff: "Off",
@@ -4187,6 +4193,7 @@ body.mushaf-full .mushaf-fab { display: none; }
       var OFFLINE_CACHES = { shell: "holy-quran-resources", fonts: "holy-quran-fonts", data: "holy-quran-data", audio: "holy-quran-audio" };
       var offlineState = { running: false, paused: false, done: 0, total: 0, failed: 0, complete: false };
       var audioDlState = { running: false, reciter: null, done: 0, total: 6236, failed: 0, completeFor: {} };
+      var storageState = { opaque: 0, dupes: 0, cleaning: false, cleaned: false, breakdown: null };
       var offlineToastTimer = null;
       function showAudioOfflineMsg(msg) {
         /* رسالة عابرة: تظهر وتختفي وحدها بعد ٣٫٥ ثانية، والضغط عليها
@@ -4232,6 +4239,11 @@ body.mushaf-full .mushaf-fab { display: none; }
         else if (audioDlState.running && audioDlState.reciter === reciter)
           h += '<p class="set-note">' + esc(t.dlAudioProgress(num(audioDlState.done), num(audioDlState.total), num(apc))) + "</p>" +
             '<div class="offline-bar"><i style="width:' + apc + '%"></i></div>';
+        h += '<p class="set-note storage-breakdown"></p>';
+        if (storageState.opaque || storageState.dupes)
+          h += '<div class="reset-row"><button type="button" class="segbtn" data-storage-clean="1">' +
+            esc(storageState.cleaning ? t.stCleaning : t.stCleanup) + "</button></div>";
+        else if (storageState.cleaned) h += '<p class="set-note">' + esc(t.stCleaned) + "</p>";
         h += '<div class="reset-row">';
         if (!audioDlState.running)
           h += '<button type="button" class="segbtn" data-audio-dl="1">' + esc(t.dlAudio) + "</button>" +
@@ -4255,6 +4267,13 @@ body.mushaf-full .mushaf-fab { display: none; }
             if (bar) bar.style.width = pc + "%";
             pauseBtn.textContent = offlineState.paused ? t.dlResume : t.dlPause;
           } else el.innerHTML = offlineBoxHTML();
+        });
+        fillStorageBreakdown();
+      }
+      function fillStorageBreakdown() {
+        var b = storageState.breakdown;
+        document.querySelectorAll(".storage-breakdown").forEach(function (el) {
+          el.textContent = b ? T().stBreakdown(fmtMB(b.fonts), fmtMB(b.data), fmtMB(b.audio), num(storageState.opaque)) : "";
         });
       }
       var offlineDelegationBound = false;
@@ -4286,6 +4305,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           if (t.closest("[data-offline-pause]")) { offlineState.paused = !offlineState.paused; refreshOfflineBox(); return; }
           if (t.closest("[data-audio-dl]")) { startAudioDownload(reciter); return; }
           if (t.closest("[data-audio-del]")) { deleteAudioDownload(reciter); return; }
+          if (t.closest("[data-storage-clean]")) { cleanupStorage(true); return; }
           /* ضغطة خارج لوحة التخصيص العائمة تغلقها */
           var panel2 = document.getElementById("settingsPanel2");
           var panel1 = document.getElementById("settingsPanel");
@@ -4395,7 +4415,7 @@ body.mushaf-full .mushaf-fab { display: none; }
            padding in Chrome and can pressure storage into eviction;
            fall back to no-cors only if CORS is refused. */
         var attempt = function (left) {
-          return fetch(item.url, left === 0 && opaque ? { mode: "no-cors" } : undefined).then(function (res) {
+          return fetch(item.fetchUrl || item.url, left === 0 && opaque ? { mode: "no-cors" } : undefined).then(function (res) {
             if (!res || (!res.ok && res.type !== "opaque")) throw new Error("http " + (res && res.status));
             return caches.open(item.cache).then(function (c) { return c.put(item.url, res); });
           }).catch(function (e) {
@@ -4477,11 +4497,50 @@ body.mushaf-full .mushaf-fab { display: none; }
         var go = function () { startResourceDownload(false); };
         window.addEventListener("appinstalled", go);
         setTimeout(go, 3500); /* light app first; resources follow gradually */
+        setTimeout(function () {
+          auditStorage().then(function () {
+            var conn = navigator.connection;
+            if ((storageState.opaque || storageState.dupes) && navigator.onLine !== false &&
+                !(conn && conn.saveData)) cleanupStorage(false);
+          });
+        }, 9000);
+      }
+      /* مرآة CORS لتنزيل الصوت: cdn.islamic.network بلا CORS، وردوده
+         المعتمة (opaque) تُضخّم حصّة التخزين في كروم بميجابايتات لكل
+         ملف. التنزيل من مرآة CORS ويُحفظ تحت رابط التشغيل نفسه.
+         العجمي لا مرآة CORS معروفة له: يبقى الاستثناء الوحيد. */
+      var AUDIO_MIRRORS = {
+        alafasy: "https://audio.qurancdn.com/Alafasy/mp3/",
+        shaatree: "https://audio.qurancdn.com/Shatri/mp3/",
+        minshawi: "https://audio.qurancdn.com/Minshawi/Murattal/mp3/",
+        husary: "https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/",
+        hudhaify: "https://mirrors.quranicaudio.com/everyayah/Hudhaify_128kbps/",
+        muhammadayyoub: "https://mirrors.quranicaudio.com/everyayah/Muhammad_Ayyoub_128kbps/",
+        mahermuaiqly: "https://everyayah.com/data/MaherAlMuaiqly128kbps/"
+      };
+      function ayahKeyOfGlobal(g) {
+        var rest = g;
+        for (var i = 0; i < META.length; i++) {
+          if (rest <= META[i].ayahs) return { s: i + 1, a: rest };
+          rest -= META[i].ayahs;
+        }
+        return { s: 114, a: 6 };
+      }
+      function pad3(n) { return (n < 10 ? "00" : n < 100 ? "0" : "") + n; }
+      function audioMirrorUrl(rec, g) {
+        var base = AUDIO_MIRRORS[rec];
+        if (!base) return null;
+        var k = ayahKeyOfGlobal(g);
+        return base + pad3(k.s) + pad3(k.a) + ".mp3";
       }
       function audioItemsFor(rec) {
         var items = [];
-        for (var g = 1; g <= 6236; g++)
-          items.push({ url: "https://cdn.islamic.network/quran/audio/128/ar." + rec + "/" + g + ".mp3", cache: OFFLINE_CACHES.audio });
+        for (var g = 1; g <= 6236; g++) {
+          var it = { url: "https://cdn.islamic.network/quran/audio/128/ar." + rec + "/" + g + ".mp3", cache: OFFLINE_CACHES.audio };
+          var m = audioMirrorUrl(rec, g);
+          if (m) it.fetchUrl = m;
+          items.push(it);
+        }
         return items;
       }
       function startAudioDownload(rec) {
@@ -4489,7 +4548,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         audioDlState.running = true; audioDlState.reciter = rec; audioDlState.done = 0; audioDlState.failed = 0;
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         refreshOfflineBox();
-        return runDownloadQueue(audioItemsFor(rec), audioDlState, 3, true, refreshOfflineBox).then(function () {
+        return runDownloadQueue(audioItemsFor(rec), audioDlState, 3, !AUDIO_MIRRORS[rec], refreshOfflineBox).then(function () {
           audioDlState.running = false;
           if (audioDlState.failed === 0) audioDlState.completeFor[rec] = true;
           refreshOfflineBox();
@@ -4505,6 +4564,129 @@ body.mushaf-full .mushaf-fab { display: none; }
           if (audioDlState.reciter === rec) audioDlState.done = 0;
           refreshOfflineBox(); return true;
         }).catch(function () { return false; });
+      }
+
+      /* ---------- تدقيق المساحة وتنظيف التضخيم (v60) ----------
+         الردود المعتمة opaque (من طلبات no-cors) يضيف كروم لكل واحد
+         منها حشو حصّة بميجابايتات، فتبدو المساحة جيجابايتات رغم أن
+         الموارد الحقيقية ~١٥٠ ميجا. التدقيق يعدّها ويعرض المساحة
+         الفعلية مفصّلة، والتنظيف يستبدل كل عنصر معتم بنسخة CORS
+         قبل حذف القديم (لا فقدان للأوفلاين)، ويحذف النسخ المكررة
+         عبر الكاشات، ولا يحذف شيئًا وهو أوفلاين. */
+      function auditStorage() {
+        if (!window.caches || !caches.keys) return Promise.resolve(null);
+        return caches.keys().then(function (names) {
+          return Promise.all(names.map(function (name) {
+            return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
+              return Promise.all(reqs.map(function (r) {
+                return caches.open(name).then(function (c) { return c.match(r.url); }).then(function (res) {
+                  var opaque = !!(res && res.type === "opaque");
+                  var bytes = 0;
+                  try {
+                    var cl = res && res.headers && res.headers.get && res.headers.get("content-length");
+                    if (cl) bytes = parseInt(cl, 10) || 0;
+                  } catch (e) {}
+                  var entry = { cache: name, url: r.url, opaque: opaque, bytes: bytes };
+                  if (!opaque && !bytes && res && res.clone) {
+                    return res.clone().blob().then(function (b) { entry.bytes = b.size; return entry; })
+                      .catch(function () { return entry; });
+                  }
+                  return entry;
+                }).catch(function () { return { cache: name, url: r.url, opaque: false, bytes: 0 }; });
+              }));
+            }).catch(function () { return []; });
+          }));
+        }).then(function (lists) {
+          var entries = [];
+          lists.forEach(function (l) { entries = entries.concat(l); });
+          var bd = { fonts: 0, data: 0, audio: 0 };
+          var byNorm = {};
+          entries.forEach(function (e) {
+            if (e.cache === OFFLINE_CACHES.fonts) bd.fonts += e.bytes;
+            else if (e.cache === OFFLINE_CACHES.audio) bd.audio += e.bytes;
+            else bd.data += e.bytes;
+            var k = normalizeCacheUrl(e.url);
+            (byNorm[k] = byNorm[k] || []).push(e);
+          });
+          var dupes = 0;
+          Object.keys(byNorm).forEach(function (k) { if (byNorm[k].length > 1) dupes += byNorm[k].length - 1; });
+          storageState.opaque = entries.filter(function (e) { return e.opaque; }).length;
+          storageState.dupes = dupes;
+          storageState.breakdown = bd;
+          fillStorageBreakdown();
+          return { entries: entries, byNorm: byNorm, breakdown: bd };
+        }).catch(function () { return null; });
+      }
+      function cleanupStorage(manual) {
+        if (storageState.cleaning || !window.caches) return Promise.resolve(false);
+        var online = navigator.onLine !== false;
+        if (!manual && !online) return Promise.resolve(false);
+        storageState.cleaning = true; storageState.cleaned = false;
+        refreshOfflineBox();
+        return auditStorage().then(function (audit) {
+          if (!audit) { storageState.cleaning = false; refreshOfflineBox(); return false; }
+          var resMap = {};
+          resourceList().forEach(function (it) { resMap[normalizeCacheUrl(it.url)] = it; });
+          var audioCounts = {};
+          audit.entries.forEach(function (e) {
+            var m = e.url.match(/\/ar\.([^/]+)\/(\d+)\.mp3$/);
+            if (m) audioCounts[m[1]] = (audioCounts[m[1]] || 0) + 1;
+          });
+          var tasks = [];
+          function delEntry(e) {
+            return caches.open(e.cache).then(function (c) { return c.delete(e.url); }).catch(function () {});
+          }
+          function replaceEntry(e, fetchUrl, putUrl, putCache) {
+            return fetch(fetchUrl).then(function (res) {
+              if (!res || !res.ok) throw new Error("http");
+              return caches.open(putCache).then(function (c) { return c.put(putUrl, res); });
+            }).then(function () {
+              if (e.cache !== putCache || e.url !== putUrl) return delEntry(e);
+            }).catch(function () { /* أبقِ القديم: لا فقدان للأوفلاين */ });
+          }
+          /* ١) العناصر المعتمة: استبدال بنسخة CORS أولًا ثم حذف القديم */
+          audit.entries.filter(function (e) { return e.opaque; }).forEach(function (e) {
+            var item = resMap[normalizeCacheUrl(e.url)];
+            var am = e.url.match(/\/ar\.([^/]+)\/(\d+)\.mp3$/);
+            if (item) { if (online) tasks.push(function () { return replaceEntry(e, item.url, item.url, item.cache); }); }
+            else if (am) {
+              var mirror = audioMirrorUrl(am[1], parseInt(am[2], 10));
+              if (mirror && online) tasks.push(function () { return replaceEntry(e, mirror, e.url, OFFLINE_CACHES.audio); });
+              else if (!mirror && (audioCounts[am[1]] || 0) >= 6236) { /* قارئ كامل بلا مرآة: يُترك */ }
+              else if (online) tasks.push(function () { return delEntry(e); }); /* صوت جزئي/شارد معتم */
+            }
+            else if (/fonts\.(googleapis|gstatic)\.com/.test(e.url)) {
+              if (online) tasks.push(function () { return replaceEntry(e, e.url, e.url, e.cache); });
+            }
+            else if (online) tasks.push(function () { return delEntry(e); }); /* كاش مجهول معتم: قابل لإعادة الجلب */
+          });
+          /* ٢) النسخ المكررة عبر الكاشات: إبقاء نسخة الكاش الصحيح غير المعتمة */
+          Object.keys(audit.byNorm).forEach(function (k) {
+            var list = audit.byNorm[k];
+            if (list.length < 2) return;
+            var item = resMap[k];
+            var keep = list.filter(function (e) { return !e.opaque && (!item || e.cache === item.cache); })[0] ||
+                       list.filter(function (e) { return !e.opaque; })[0] || list[0];
+            list.forEach(function (e) {
+              if (e !== keep && !e.opaque) tasks.push(function () { return delEntry(e); });
+            });
+          });
+          var idx = 0;
+          function worker() {
+            if (idx >= tasks.length) return Promise.resolve();
+            return tasks[idx++]().then(worker, worker);
+          }
+          return Promise.all([worker(), worker(), worker()]).then(function () {
+            return auditStorage();
+          }).then(function () {
+            storageState.cleaning = false;
+            storageState.cleaned = storageState.opaque === 0;
+            refreshOfflineBox();
+            return refreshOfflineCounts().then(function () { return true; });
+          });
+        }).catch(function () {
+          storageState.cleaning = false; refreshOfflineBox(); return false;
+        });
       }
       function refreshAudioComplete() {
         if (!window.caches) return;

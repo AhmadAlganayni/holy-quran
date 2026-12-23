@@ -5,7 +5,7 @@
    user downloaded stays on the phone. Audio is excluded from the auto
    download: it is served cache-first only if the user downloaded that
    reciter; otherwise it streams from the network. */
-var CACHE = 'holy-quran-v59';
+var CACHE = 'holy-quran-v60';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -33,11 +33,13 @@ self.addEventListener('activate', function (e) {
 function cacheFirst(cacheName, request, store) {
   return caches.open(cacheName).then(function (c) {
     return c.match(request).then(function (hit) {
-      if (hit) return hit;
-      /* Legacy copy in any other cache: serve it and migrate it into
-         the correct cache instead of re-downloading. */
+      if (hit && hit.type !== 'opaque') return hit;
+      /* v60: opaque responses carry megabytes of quota padding each in
+         Chrome — never store one, never copy one between caches. An
+         opaque hit is replaced by a CORS copy when online and kept
+         only as an offline fallback. */
       return caches.match(request, { ignoreSearch: false }).then(function (legacy) {
-        if (legacy) {
+        if (legacy && legacy.type !== 'opaque') {
           var copy = legacy.clone();
           c.put(request, copy).catch(function () {});
           return legacy;
@@ -45,13 +47,17 @@ function cacheFirst(cacheName, request, store) {
         return null;
       }).then(function (legacy) {
         if (legacy) return legacy;
-      return fetch(request).then(function (res) {
-        if (store && res && (res.ok || res.type === 'opaque')) {
-          var copy = res.clone();
-          c.put(request, copy).catch(function () {});
-        }
-        return res;
-      });
+        var url = typeof request === 'string' ? request : request.url;
+        return fetch(url, { mode: 'cors' }).then(function (res) {
+          if (store && res && res.ok && res.type !== 'opaque') {
+            var copy = res.clone();
+            c.put(request, copy).catch(function () {});
+          }
+          return res;
+        }).catch(function (err) {
+          if (hit) return hit; /* opaque copy still works offline */
+          return fetch(request);
+        });
       });
     });
   });
@@ -75,7 +81,12 @@ self.addEventListener('fetch', function (e) {
       return c.match(e.request.url).then(function (hit) {
         if (hit) return hit;
         return caches.match(e.request.url).then(function (legacy) {
-          if (legacy) { var copy = legacy.clone(); c.put(e.request.url, copy).catch(function () {}); return legacy; }
+          /* Never copy an opaque audio entry into another cache: that
+             duplicates its quota padding. Serve it where it lives. */
+          if (legacy) {
+            if (legacy.type !== 'opaque') { var copy = legacy.clone(); c.put(e.request.url, copy).catch(function () {}); }
+            return legacy;
+          }
           return fetch(e.request);
         });
       });
