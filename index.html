@@ -4305,7 +4305,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         return cachedUrlSets().then(function (have) {
           var items = resourceList();
           offlineState.total = items.length;
-          offlineState.done = items.filter(function (it) { return have[it.url]; }).length;
+          offlineState.done = items.filter(function (it) { return have[normalizeCacheUrl(it.url)]; }).length;
           offlineState.complete = offlineState.done >= offlineState.total;
           refreshOfflineBox();
         }).catch(function () {});
@@ -4341,23 +4341,61 @@ body.mushaf-full .mushaf-fab { display: none; }
         }
         return items;
       }
+      /* v59: الموارد المحمّلة لا تُعاد أبدًا. العدّ يمسح كل الكاشات
+         الموجودة فعليًا (لا قائمة ثابتة قديمة) ويطابق الروابط بعد
+         تطبيعها، فأي مورد محفوظ في كاش قديم/مختلف يُحسب موجودًا
+         ويُرحَّل لكاشه الصحيح بدل إعادة تنزيله من الصفر. */
+      function normalizeCacheUrl(u) {
+        try {
+          var url = new URL(u, location.href);
+          var path = url.pathname;
+          if (url.origin === location.origin) {
+            if (path.slice(-1) === "/") path += "index.html";
+            if (/\/(index\.html|emblem\.png|manifest\.webmanifest|icon-\d+\.png)$/.test(path))
+              return url.origin + path;
+          }
+          var params = [];
+          url.searchParams.forEach(function (v, k) { params.push(k + "=" + v); });
+          params.sort();
+          return url.origin + decodeURIComponent(path) + (params.length ? "?" + params.join("&") : "");
+        } catch (e) { return String(u); }
+      }
       function cachedUrlSets() {
-        var names = [OFFLINE_CACHES.shell, OFFLINE_CACHES.fonts, OFFLINE_CACHES.data, OFFLINE_CACHES.audio, "holy-quran-v51", "holy-quran-v50", "holy-quran-v49", "holy-quran-v48"];
-        return Promise.all(names.map(function (name) {
-          return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
-            var set = {};
-            reqs.forEach(function (r) { set[r.url] = 1; });
-            return set;
-          }).catch(function () { return {}; });
-        })).then(function (sets) {
+        if (!window.caches || !caches.keys) return Promise.resolve({});
+        return caches.keys().then(function (names) {
+          return Promise.all(names.map(function (name) {
+            return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
+              return reqs.map(function (r) { return { url: r.url, cache: name }; });
+            }).catch(function () { return []; });
+          }));
+        }).then(function (lists) {
           var all = {};
-          sets.forEach(function (set) { Object.keys(set).forEach(function (u) { all[u] = 1; }); });
+          lists.forEach(function (list) {
+            list.forEach(function (e) {
+              var k = normalizeCacheUrl(e.url);
+              if (!all[k] || e.cache.indexOf("holy-quran-v") !== 0) all[k] = e;
+            });
+          });
           return all;
-        });
+        }).catch(function () { return {}; });
+      }
+      function migrateCachedItem(item, found) {
+        if (!found || found.cache === item.cache) return Promise.resolve(true);
+        return caches.open(found.cache).then(function (src) {
+          return src.match(found.url);
+        }).then(function (hit) {
+          if (!hit) return false;
+          return caches.open(item.cache).then(function (dst) {
+            return dst.put(item.url, hit.clone ? hit.clone() : hit);
+          }).then(function () { return true; });
+        }).catch(function () { return false; });
       }
       function downloadOne(item, opaque) {
+        /* CORS first even for audio: opaque responses carry huge quota
+           padding in Chrome and can pressure storage into eviction;
+           fall back to no-cors only if CORS is refused. */
         var attempt = function (left) {
-          return fetch(item.url, opaque ? { mode: "no-cors" } : undefined).then(function (res) {
+          return fetch(item.url, left === 0 && opaque ? { mode: "no-cors" } : undefined).then(function (res) {
             if (!res || (!res.ok && res.type !== "opaque")) throw new Error("http " + (res && res.status));
             return caches.open(item.cache).then(function (c) { return c.put(item.url, res); });
           }).catch(function (e) {
@@ -4369,8 +4407,15 @@ body.mushaf-full .mushaf-fab { display: none; }
       }
       function runDownloadQueue(items, state, concurrency, opaque, onTick) {
         return cachedUrlSets().then(function (have) {
-          var queue = items.filter(function (it) { return !have[it.url]; });
+          var queue = [], migrate = [];
+          items.forEach(function (it) {
+            var found = have[normalizeCacheUrl(it.url)];
+            if (!found) queue.push(it);
+            else if (found.cache !== it.cache) migrate.push(migrateCachedItem(it, found));
+          });
           state.done = items.length - queue.length;
+          return Promise.all(migrate).then(function () { return queue; });
+        }).then(function (queue) {
           state.total = items.length;
           state.failed = 0;
           if (onTick) onTick();
@@ -4398,10 +4443,12 @@ body.mushaf-full .mushaf-fab { display: none; }
         if (!window.caches) return Promise.resolve(false);
         var conn = navigator.connection;
         if (!manual && conn && conn.saveData) { refreshOfflineBox(); return Promise.resolve(false); }
-        offlineState.running = true; offlineState.paused = false; offlineState.complete = false;
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-        refreshOfflineBox();
         var items = resourceList();
+        return refreshOfflineCounts().then(function () {
+        offlineState.running = true; offlineState.paused = false;
+        if (offlineState.done < offlineState.total) offlineState.complete = false;
+        refreshOfflineBox();
         return runDownloadQueue(items, offlineState, 3, false, refreshOfflineBox).then(function () {
           /* Google Fonts woff2 files referenced by the cached CSS */
           return caches.match(items[6].url).then(function (hit) {
@@ -4420,6 +4467,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           return offlineState.complete;
         }).catch(function () {
           offlineState.running = false; refreshOfflineBox(); return false;
+        });
         });
       }
       function scheduleOfflineResources() {

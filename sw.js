@@ -5,7 +5,7 @@
    user downloaded stays on the phone. Audio is excluded from the auto
    download: it is served cache-first only if the user downloaded that
    reciter; otherwise it streams from the network. */
-var CACHE = 'holy-quran-v58';
+var CACHE = 'holy-quran-v59';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -20,20 +20,38 @@ self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
+  /* v59 root fix: NEVER whitelist-delete caches. Only obsolete shell
+     caches (holy-quran-vNN, not current) are removed; resources, fonts,
+     data, audio and any legacy/unknown cache are preserved forever, so
+     an update can never wipe downloaded offline resources. */
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return KEEP.indexOf(k) === -1; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) {
+      return /^holy-quran-v\d+$/.test(k) && k !== CACHE;
+    }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 function cacheFirst(cacheName, request, store) {
   return caches.open(cacheName).then(function (c) {
     return c.match(request).then(function (hit) {
       if (hit) return hit;
+      /* Legacy copy in any other cache: serve it and migrate it into
+         the correct cache instead of re-downloading. */
+      return caches.match(request, { ignoreSearch: false }).then(function (legacy) {
+        if (legacy) {
+          var copy = legacy.clone();
+          c.put(request, copy).catch(function () {});
+          return legacy;
+        }
+        return null;
+      }).then(function (legacy) {
+        if (legacy) return legacy;
       return fetch(request).then(function (res) {
         if (store && res && (res.ok || res.type === 'opaque')) {
           var copy = res.clone();
           c.put(request, copy).catch(function () {});
         }
         return res;
+      });
       });
     });
   });
@@ -55,7 +73,11 @@ self.addEventListener('fetch', function (e) {
   if (url.hostname === 'cdn.islamic.network') {
     e.respondWith(caches.open(AUDIO_CACHE).then(function (c) {
       return c.match(e.request.url).then(function (hit) {
-        return hit || fetch(e.request);
+        if (hit) return hit;
+        return caches.match(e.request.url).then(function (legacy) {
+          if (legacy) { var copy = legacy.clone(); c.put(e.request.url, copy).catch(function () {}); return legacy; }
+          return fetch(e.request);
+        });
       });
     }));
     return;
