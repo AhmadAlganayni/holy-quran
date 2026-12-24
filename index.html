@@ -7,6 +7,18 @@
     <link rel="icon" href="icon-192.png?v=40" />
     <link rel="apple-touch-icon" href="icon-192.png?v=40" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <script>
+      /* v62: التقاط حدث التثبيت مبكرًا في الرأس — وحدة التثبيت في آخر
+         الصفحة قد تفوّته، فيعرض كروم «إضافة إلى الشاشة الرئيسية»
+         (اختصار) بدل «تثبيت التطبيق» (تطبيق حقيقي). */
+      window.__hqBIP = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault(); window.__hqBIP = e;
+      });
+      window.addEventListener("appinstalled", function () {
+        window.__hqBIP = null; window.__hqInstalledConfirmed = true;
+      });
+    </script>
     <meta name="theme-color" content="#14532d" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2636,11 +2648,14 @@ body.mushaf-full .mushaf-fab { display: none; }
           '<p class="set-note backup-msg" id="backupMsg' + suffix + '"></p></div>';
         // تثبيت التطبيق: زر تثبيت مباشر أولًا، ودليل خطوات عند الحاجة
         var appInstalled = false;
-        try { appInstalled = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true || window.localStorage.getItem("holyquran-installed") === "1"; } catch (e) {}
+        /* v62: حالة صادقة — «مثبّت» فقط إن كنا داخل التطبيق المستقل
+           فعلًا أو أكّد المتصفح التثبيت هذه الجلسة؛ علامة محفوظة قديمة
+           لا تكفي (الاختصار كان يظهر «مثبّت ✓» وهو ليس تطبيقًا). */
+        try { appInstalled = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true || window.__hqInstalledConfirmed === true; } catch (e) {}
         h += '<div class="set-group"><span class="set-lbl">' + esc(lang === "ar" ? "تثبيت التطبيق" : "Install the app") + '</span>' +
           '<p class="set-note">' + esc(appInstalled
             ? (lang === "ar" ? "التطبيق مثبّت على جهازك ويفتح كتطبيق مستقل." : "The app is installed on your device and opens as its own app.")
-            : (lang === "ar" ? "اضغط «تثبيت التطبيق» لتثبيت المصحف مباشرة على شاشتك الرئيسية ليفتح كتطبيق مستقل ويعمل دون إنترنت." : "Tap “Install app” to install the Quran directly on your home screen, as its own app, offline.")) + '</p>' +
+            : (lang === "ar" ? "يعمل الآن من المتصفح أو من اختصار — لم يُثبَّت كتطبيق بعد. اضغط «تثبيت التطبيق» لتثبيته تطبيقًا مستقلًا على شاشتك يعمل دون إنترنت، ولا تختر «إضافة إلى الشاشة الرئيسية» فذلك اختصار فقط." : "Currently running in the browser or from a shortcut — not installed as an app yet. Tap “Install app” to install it as its own offline app; do not choose “Add to Home screen”, that is only a shortcut.")) + '</p>' +
           '<div class="reset-row"><button type="button" class="install-direct-btn" data-install-direct="1"' + (appInstalled ? ' disabled aria-disabled="true"' : '') + '>' + esc(appInstalled ? (lang === "ar" ? "مثبّت ✓" : "Installed ✓") : (lang === "ar" ? "تثبيت التطبيق" : "Install app")) + '</button>' +
           (appInstalled ? '' : '<button type="button" class="segbtn" data-install-guide="1">' + esc(lang === "ar" ? "طريقة التثبيت خطوة بخطوة" : "How to install, step by step") + '</button>') + '</div></div>';
         // التظليل
@@ -7050,17 +7065,21 @@ body.mushaf-full .mushaf-fab { display: none; }
               : ["In Safari's File menu, choose “Add to Dock”.",
               "The Quran gets its own Dock icon and opens as its own app."];
           } else {
-            steps = ar ? ["اضغط النقاط الثلاث ⋮ أعلى " + name + " (المشاورة عليها في الصورة).",
-              "اختر «تثبيت التطبيق» — وهو أول اختيار في القائمة — أو «إضافة إلى الشاشة الرئيسية».",
-              "أكّد التثبيت، وسيظهر المصحف بأيقونته على شاشتك ويعمل دون إنترنت."]
-              : ["Tap the three dots ⋮ at the top of " + name + " (highlighted in the picture).",
-              "Choose “Install app” — the first option in the menu — or “Add to Home screen”.",
-              "Confirm, and the Quran gets its own home-screen icon and works offline."];
+            steps = ar ? ["إن كان على شاشتك اختصار قديم للمصحف فامسحه أولًا (ضغطة مطوّلة ثم إزالة) — الاختصار ليس تطبيقًا.",
+              "افتح هذا الموقع في " + name + " وانتظر ثواني حتى يكتمل التحميل، ثم اضغط زر «تثبيت التطبيق» الذهبي هنا إن ظهرت نافذة التثبيت.",
+              "أو اضغط النقاط الثلاث ⋮ أعلى " + name + " واختر «تثبيت التطبيق» فقط — لا تختر «إضافة إلى الشاشة الرئيسية» فذلك يصنع اختصارًا لا تطبيقًا.",
+              "أكّد التثبيت، وسيظهر المصحف في درج التطبيقات وبأيقونته على شاشتك، ويفتح مستقلًا دون شريط متصفح ويعمل دون إنترنت."]
+              : ["If an old Quran shortcut is on your home screen, remove it first (long-press, then Remove) — a shortcut is not an app.",
+              "Open this site in " + name + ", wait a few seconds for it to load fully, then tap the gold “Install app” button here if the install prompt appears.",
+              "Or tap the three dots ⋮ at the top of " + name + " and choose “Install app” only — do not choose “Add to Home screen”, that makes a shortcut, not an app.",
+              "Confirm, and the Quran appears in your app drawer and on your home screen, opening on its own with no browser bar, working offline."];
           }
           return { kind: kind, name: name, dots: dots, first: first, steps: steps,
             title: ar ? "تثبيت المصحف من " + name : "Install the Quran from " + name,
             sub: ar ? "خطوات بسيطة، مرة واحدة فقط:" : "Simple steps, just once:",
-            second: ar ? "إضافة إلى الشاشة الرئيسية" : "Add to Home screen",
+            second: (kind === "safari-ios" || kind === "chrome-ios")
+              ? (ar ? "إضافة إلى الشاشة الرئيسية" : "Add to Home Screen")
+              : (ar ? "إضافة إلى الشاشة الرئيسية ✗ اختصار فقط" : "Add to Home screen ✗ shortcut only"),
             nativeBtn: ar ? "تثبيت الآن" : "Install now",
             close: ar ? "إغلاق" : "Close",
             guideBtn: ar ? "طريقة التثبيت" : "How to install" };
@@ -7104,8 +7123,13 @@ body.mushaf-full .mushaf-fab { display: none; }
           var v = parseInt(lsGet(DISMISS_KEY) || "0", 10);
           return v > 0 && (Date.now() - v) < DISMISS_DAYS * 24 * 60 * 60 * 1000;
         }
+        function installedConfirmed() {
+          return isStandalone() || window.__hqInstalledConfirmed === true;
+        }
         function eligible() {
-          return !isStandalone() && lsGet(INSTALLED_KEY) !== "1" && !dismissedRecently();
+          /* v62: علامة «مثبّت» المحفوظة وحدها لا تحجب التثبيت الحقيقي
+             في المتصفح/الاختصار؛ التأكيد من standalone أو المتصفح. */
+          return !installedConfirmed() && !dismissedRecently();
         }
         function strings() {
           var ar = document.documentElement.lang !== "en";
@@ -7152,10 +7176,10 @@ body.mushaf-full .mushaf-fab { display: none; }
           if (mode === "generic") {
             return ar
               ? { title: "ثبّت المصحف على شاشتك الرئيسية",
-                  sub: "افتح قائمة متصفحك (⋮ أو ≡) واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». سيظهر المصحف بأيقونته على شاشتك ويعمل دون إنترنت.",
+                  sub: "اضغط «تثبيت التطبيق» أو افتح قائمة متصفحك (⋮) واختر «تثبيت التطبيق» فقط — «إضافة إلى الشاشة الرئيسية» اختصار لا تطبيق. سيظهر المصحف بأيقونته على شاشتك ويعمل دون إنترنت.",
                   btn: "تثبيت التطبيق", close: "إغلاق" }
               : { title: "Install the Quran on your home screen",
-                  sub: "Open your browser menu (⋮ or ≡) and choose “Install app” or “Add to Home screen”. The Quran will get its own icon and work offline.",
+                  sub: "Tap “Install app”, or open your browser menu (⋮) and choose “Install app” only — “Add to Home screen” is a shortcut, not an app. The Quran will get its own icon and work offline.",
                   btn: "تثبيت التطبيق", close: "Dismiss" };
           }
           return ar
@@ -7178,6 +7202,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           card.classList.remove("hidden");
         }
         function hideForever() {
+          window.__hqInstalledConfirmed = true;
           lsSet(INSTALLED_KEY, "1");
           mode = null;
           card.classList.add("hidden");
@@ -7193,7 +7218,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         }
 
         function directInstall() {
-          if (isStandalone() || lsGet(INSTALLED_KEY) === "1") { hideForever(); return; }
+          if (installedConfirmed()) { hideForever(); return; }
           if (!deferred) { openGuide(); return; }
           var ev = deferred; deferred = null;
           closeGuide();
@@ -7205,7 +7230,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           } else snooze();
         }
         window.__directInstall = directInstall;
-        window.__installState = function () { return { mode: mode, hasPrompt: !!deferred, standalone: isStandalone(), installed: lsGet(INSTALLED_KEY) === "1" }; };
+        window.__installState = function () { return { mode: mode, hasPrompt: !!deferred, standalone: isStandalone(), installed: installedConfirmed() }; };
         if (guideBtn) guideBtn.addEventListener("click", openGuide);
         document.addEventListener("click", function (e) {
           if (!e.target || !e.target.closest) return;
@@ -7223,10 +7248,17 @@ body.mushaf-full .mushaf-fab { display: none; }
           mode = "prompt";
           render();
         });
+        if (window.__hqBIP) { deferred = window.__hqBIP; mode = "prompt"; render(); }
         window.addEventListener("appinstalled", hideForever);
         if (window.navigator.getInstalledRelatedApps) {
           window.navigator.getInstalledRelatedApps().then(function (apps) {
             if (apps && apps.length) hideForever();
+            else if (!isStandalone() && lsGet(INSTALLED_KEY) === "1") {
+              /* علامة قديمة بلا تطبيق مثبّت فعليًا (كان اختصارًا):
+                 امسحها حتى يظهر التثبيت الحقيقي من جديد. */
+              try { window.localStorage.removeItem(INSTALLED_KEY); } catch (e) {}
+              if (!mode && eligible()) { mode = deferred ? "prompt" : "generic"; render(); }
+            }
           }).catch(function () {});
         }
 
