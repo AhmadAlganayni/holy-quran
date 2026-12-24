@@ -262,7 +262,7 @@
       .ayah-result { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 0.8rem 1rem; text-align: start; width: 100%; font-family: inherit; color: var(--text); cursor: pointer; }
       .ayah-result .ayah-text { font-size: 1.25rem; line-height: 2; }
       .ayah-result .ayah-ref { display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--dim); }
-      .ayah-result mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inherit; border-radius: 0.25rem; padding: 0 0.15rem; }
+      .ayah-result mark { background: color-mix(in srgb, var(--gold) 55%, transparent); color: inherit; border-radius: 0.25rem; padding: 0 0.15rem; box-shadow: inset 0 -0.12em 0 var(--gold); }
       .ayah-note { margin: 0.9rem 0 0; font-size: 0.85rem; line-height: 1.9; color: var(--dim); text-align: center; }
       .mode-switch-row { display: flex; justify-content: center; margin-bottom: 0.5rem; }
       .page-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
@@ -413,7 +413,16 @@
          per word: the shadow bridges the space between words, and the
          square ends read as a single highlighter stroke. */
       .mushaf-line .qword.hl-yellow, .mushaf-line .qword.hl-green, .mushaf-line .qword.hl-pink, .mushaf-line .qword.hl-blue { border-radius: 0; }
-      .mushaf-line .qword.jump-flash, .mushaf-line .ayah-end.jump-flash { animation: jumpFlash 2s ease-out forwards; }
+      .mushaf-line .qword.jump-flash { animation: mushafJumpFlash 2.8s ease-out forwards; border-radius: 0.3rem; }
+      .mushaf-line .ayah-end.jump-flash { animation: markerJumpFlash 2.8s ease-out forwards; }
+      @keyframes mushafJumpFlash {
+        0%, 55% { background: rgba(232,199,102,.22); box-shadow: 0.35em 0 0 rgba(232,199,102,.22), -0.35em 0 0 rgba(232,199,102,.22); }
+        100% { background: transparent; box-shadow: none; }
+      }
+      @keyframes markerJumpFlash {
+        0%, 55% { background-color: rgba(232,199,102,.22); box-shadow: 0 0 0 0.18em rgba(232,199,102,.35); }
+        100% { background-color: transparent; box-shadow: none; }
+      }
       .mushaf-line .ayah-end { display: inline-flex; width: 2.62em; height: 2.62em; margin: 0 0.14em; transform: translateY(0.22em); align-items: center; justify-content: center; border-radius: 999px; background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23c9a227' stroke-width='2'><circle cx='50' cy='6' r='3'/><circle cx='81' cy='19' r='3'/><circle cx='94' cy='50' r='3'/><circle cx='81' cy='81' r='3'/><circle cx='50' cy='94' r='3'/><circle cx='19' cy='81' r='3'/><circle cx='6' cy='50' r='3'/><circle cx='19' cy='19' r='3'/><circle cx='50' cy='50' r='39'/><circle cx='50' cy='50' r='35.5' stroke-width='1.3'/></svg>"); background-repeat: no-repeat; background-position: center; background-size: contain; background-color: transparent; color: var(--gold); font-size: 0.58em; font-weight: 400; font-family: "Amiri Quran", "UthmanicHafs", serif; line-height: 1; vertical-align: baseline; cursor: pointer; border: 0; box-shadow: none; }
       .lines-note { text-align: center; font-size: 0.85rem; line-height: 1.9; color: var(--dim); margin: 0.75rem 0 0; }
       #lineTools { position: fixed; z-index: 75; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
@@ -458,7 +467,7 @@
       .mi-item.current .mi-page { background: #f2c94c; color: #171713; border-radius: 999px; width: 3.1rem; height: 3.1rem; display: inline-flex; align-items: center; justify-content: center; }
       .mi-empty { text-align: center; color: #cfc6ab; line-height: 1.9; padding: 2rem 1rem; }
       .mi-ayah-text { display: block; font-size: 1.05rem; line-height: 1.9; color: #fdf6e3; }
-      .mi-ayah-text mark { background: rgba(242,201,76,.35); color: #ffe9a8; border-radius: 0.25rem; padding: 0 0.15rem; }
+      .mi-ayah-text mark { background: rgba(242,201,76,.55); color: #fff6d8; border-radius: 0.25rem; padding: 0 0.15rem; box-shadow: inset 0 -0.12em 0 #f2c94c; }
       .mushaf-fab { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); z-index: 60; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; height: 48px; min-height: 48px; padding: 0 1.1rem; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); border: none; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
       .marks-card { background: var(--surface); border: 1px solid var(--border); border-radius: 1.5rem; padding: 1.1rem 1.25rem 1.25rem; margin-top: 1rem; }
       .marks-card h2 { margin: 0; font-size: 1.05rem; color: var(--accent-ink); display: flex; align-items: center; gap: 0.5rem; }
@@ -580,11 +589,10 @@
          الآيات، لا مستطيل أخضر حاد؛ لا يقاتل ألوان التجويد ولا قلم التظليل. */
       .ayah-text.playing { background: rgba(232,199,102,.30); box-shadow: 0.45em 0 0 rgba(232,199,102,.30), -0.45em 0 0 rgba(232,199,102,.30), inset 0 -0.08em 0 rgba(212,175,90,.55); }
       @keyframes jumpFlash {
-        0% { background: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 90%, transparent); }
-        70% { background: color-mix(in srgb, var(--gold) 32%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent); }
+        0%, 55% { background: rgba(232,199,102,.24); box-shadow: 0.45em 0 0 rgba(232,199,102,.24), -0.45em 0 0 rgba(232,199,102,.24), inset 0 -0.08em 0 rgba(212,175,90,.6); }
         100% { background: transparent; box-shadow: none; }
       }
-      .ayah-text.jump-flash { animation: jumpFlash 2s ease-out forwards; }
+      .ayah-text.jump-flash { animation: jumpFlash 2.8s ease-out forwards; }
       .ayah-text.hl-yellow { background: var(--hl-yellow); }
       .ayah-text.hl-green { background: var(--hl-green); }
       .ayah-text.hl-pink { background: var(--hl-pink); }
@@ -3160,7 +3168,7 @@ body.mushaf-full .mushaf-fab { display: none; }
 
       /* ---------- البحث في نص الآيات ---------- */
       var ayahSearchSeq = 0;
-      var searchJump = null; // {s, a} ayah reached from search; stays highlighted across normal/Mushaf
+      var searchJump = null; // {s, a} ayah reached from search; gentle flash replays across normal/Mushaf, never a permanent highlight
       var mushafSearchFrom = null; // page number when search opened FROM Mushaf mode: results open Mushaf pages, back returns there
       var ayahSearchTimer = null;
       var AYAH_MAX = 50;
@@ -3196,13 +3204,20 @@ body.mushaf-full .mushaf-fab { display: none; }
           });
       }
       function searchAyahsLocal(q) {
-        var nq = normForSearch(q);
+        var nq = normForSearch(q).replace(/[^\p{L}\p{N}\s]/gu, " ");
         var words = nq.split(/\s+/).filter(function (w) { return w.length >= 2; });
         if (!words.length) return [];
+        var phrase = words.join(" ");
         var exact = quranTextCache.filter(function (a) {
           return words.every(function (w) { return a.norm.indexOf(w) !== -1; });
         });
-        if (exact.length) return exact;
+        if (exact.length) {
+          return exact.sort(function (x, y) {
+            var xp = x.norm.indexOf(phrase) !== -1 ? 0 : 1;
+            var yp = y.norm.indexOf(phrase) !== -1 ? 0 : 1;
+            return xp - yp || x.number - y.number;
+          });
+        }
         return quranTextCache.map(function (a) {
           var matched = words.filter(function (w) { return a.norm.indexOf(w) !== -1; }).length;
           return { a: a, matched: matched };
@@ -3211,16 +3226,42 @@ body.mushaf-full .mushaf-fab { display: none; }
           .map(function (x) { return x.a; });
       }
       function highlightMatch(text, query) {
-        var nt = normForSearch(text), nq = normForSearch(query);
-        var i = nt.indexOf(nq);
-        if (i < 0 || !nq) return esc(text);
-        var map = [];
-        for (var k = 0; k < text.length; k++) { if (normForSearch(text[k])) map.push(k); }
-        if (map.length !== nt.length || i + nq.length > map.length) return esc(text);
-        var a = map[i], b = map[i + nq.length - 1] + 1;
-        while (a > 0 && /[اأإآٱًٰ-ٟۖ-ۭـ]/.test(text[a - 1])) a--;
-        while (b < text.length && /[اأإآٱًٰ-ٟۖ-ۭـ]/.test(text[b])) b++;
-        return esc(text.slice(0, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>" + esc(text.slice(b));
+        /* تظليل كل كلمة مبحوث عنها في النتيجة، لا العبارة الكاملة فقط:
+           البحث يطابق كلمات متفرقة في الآية، فاشتراط عبارة متصلة كان
+           يترك النتائج بلا أي تظليل. مطابقة بلا تشكيل/همزات مع إرجاع
+           المواضع الدقيقة للنص الأصلي بعلاماته. */
+        text = String(text || "");
+        var words = normForSearch(query).replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(function (w) { return w.length >= 2; });
+        if (!words.length) return esc(text);
+        var nt = "", map = [];
+        for (var k = 0; k < text.length; k++) {
+          var nc = normForSearch(text[k]);
+          for (var j = 0; j < nc.length; j++) { nt += nc[j]; map.push(k); }
+        }
+        var spans = [];
+        words.forEach(function (w) {
+          var from = 0, i;
+          while ((i = nt.indexOf(w, from)) !== -1) {
+            var a = map[i], b = map[i + w.length - 1] + 1;
+            while (a > 0 && /[اأإآٱًٰ-ٟۖ-ۭـ]/.test(text[a - 1])) a--;
+            while (b < text.length && /[اأإآٱًٰ-ٟۖ-ۭـ]/.test(text[b])) b++;
+            spans.push([a, b]);
+            from = i + Math.max(1, w.length);
+          }
+        });
+        if (!spans.length) return esc(text);
+        spans.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+        var merged = [spans[0]];
+        spans.slice(1).forEach(function (sp) {
+          var last = merged[merged.length - 1];
+          if (sp[0] <= last[1]) last[1] = Math.max(last[1], sp[1]); else merged.push(sp);
+        });
+        var out = "", pos = 0;
+        merged.forEach(function (sp) {
+          out += esc(text.slice(pos, sp[0])) + "<mark>" + esc(text.slice(sp[0], sp[1])) + "</mark>";
+          pos = sp[1];
+        });
+        return out + esc(text.slice(pos));
       }
       function renderAyahNote(msg) {
         var el = document.getElementById("ayahNote");
@@ -3250,15 +3291,23 @@ body.mushaf-full .mushaf-fab { display: none; }
           document.getElementById("ayahSecH").classList.add("hidden");
         }
       }
-      var lastFlashEl = null;
+      var lastFlashEl = null, flashTimer = null, lastFlashEls = [];
+      function clearFlash() {
+        clearTimeout(flashTimer);
+        lastFlashEls.forEach(function (el) { el.classList.remove("jump-flash"); });
+        lastFlashEls = [];
+        if (lastFlashEl) { lastFlashEl.classList.remove("jump-flash"); lastFlashEl = null; }
+      }
       function flashLineAyah(s, a) {
+        clearFlash();
         var els = document.querySelectorAll('.mushaf-line .qword[data-surah="' + s + '"][data-ayah="' + a + '"], .mushaf-line .ayah-end[data-surah="' + s + '"][data-ayah="' + a + '"]');
+        lastFlashEls = Array.prototype.slice.call(els);
         els.forEach(function (el) {
           el.classList.remove("jump-flash");
           void el.offsetWidth;
           el.classList.add("jump-flash");
         });
-        setTimeout(function () { els.forEach(function (el) { el.classList.remove("jump-flash"); }); }, 2100);
+        flashTimer = setTimeout(clearFlash, 2900);
       }
       function flashAyah(el) {
         if (!el) return;
@@ -3267,12 +3316,12 @@ body.mushaf-full .mushaf-fab { display: none; }
           return;
         }
         var target = (el.querySelector && el.querySelector(".ayah-text")) || el;
-        if (lastFlashEl && lastFlashEl !== target) lastFlashEl.classList.remove("jump-flash");
+        clearFlash();
         target.classList.remove("jump-flash");
         void target.offsetWidth;
         target.classList.add("jump-flash");
         lastFlashEl = target;
-        setTimeout(function () { target.classList.remove("jump-flash"); }, 2100);
+        flashTimer = setTimeout(clearFlash, 2900);
       }
       function jumpToAyah(s, a) {
         function findTarget() {
@@ -3287,10 +3336,11 @@ body.mushaf-full .mushaf-fab { display: none; }
         var iv = setInterval(function () {
           var el = findTarget();
           if (el && (lang === "ar" || !current || current.transLoaded || tries > 30)) {
-            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            /* صفحة المصحف ثابتة بلا تمرير: لا scrollIntoView حتى لا تنزاح */
+            if (!currentPage) el.scrollIntoView({ behavior: "smooth", block: "center" });
             flashAyah(el);
             clearInterval(iv);
-            setTimeout(function () {
+            if (!currentPage) setTimeout(function () {
               var el2 = findTarget();
               if (el2) el2.scrollIntoView({ behavior: "smooth", block: "center" });
             }, 500);
@@ -3365,7 +3415,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         if (!b) return;
         var s = Number(b.getAttribute("data-surah")), a = Number(b.getAttribute("data-ayah"));
         searchJump = { s: s, a: a };
-        ayahHl[s + ":" + a] = hlColor;
+        /* الوصول من البحث: وميض ذهبي رقيق يختفي، لا تظليل قلم ثابت */
         if (mushafSearchFrom) {
           /* بحث من وضع المصحف: النتيجة تفتح صفحة المصحف لا العرض العادي،
              والرجوع يعيد لنتائج البحث ثم لصفحة المصحف الأصلية */
@@ -3526,9 +3576,11 @@ body.mushaf-full .mushaf-fab { display: none; }
           list.innerHTML = '<p class="mi-empty">' + esc(t.searchPh) + '</p>';
           return;
         }
-        var nq = stripMarks(q), h = "";
+        var h = "";
+        var qDigits = q.replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); });
+        var qName = normForSearch(q).replace(/^سوره\s+/, "");
         var surahs = META.filter(function (m) {
-          return stripMarks(m.name).indexOf(nq) !== -1 || m.en.toLowerCase().indexOf(q.toLowerCase()) !== -1 || String(m.n) === q;
+          return (qName && normForSearch(m.name).indexOf(qName) !== -1) || m.en.toLowerCase().indexOf(q.toLowerCase()) !== -1 || String(m.n) === qDigits;
         });
         if (surahs.length) {
           h += '<div class="mi-juz-head"><span>' + esc(lang === "ar" ? "السور" : "Surahs") + '</span></div>';
@@ -3537,12 +3589,19 @@ body.mushaf-full .mushaf-fab { display: none; }
         h += '<div class="mi-juz-head"><span>' + esc(lang === "ar" ? "الآيات" : "Ayahs") + '</span></div><div id="miAyahResults"><p class="mi-empty">' + esc(t.ayahSearching) + '</p></div>';
         list.innerHTML = h;
         var seq = ++miSearchSeq;
+        var renderError = function () {
+          if (seq !== miSearchSeq || miMode !== "search") return;
+          var box = document.getElementById("miAyahResults");
+          if (box) box.innerHTML = '<p class="mi-empty">' + esc(t.ayahError) + '</p>';
+        };
         var renderHits = function (hits) {
           if (seq !== miSearchSeq || miMode !== "search") return;
           var box = document.getElementById("miAyahResults");
           if (!box) return;
           if (!hits.length) { box.innerHTML = '<p class="mi-empty">' + esc(t.ayahNoResults) + '</p>'; return; }
-          box.innerHTML = hits.slice(0, AYAH_MAX).map(function (m) {
+          var countHtml = hits.length > AYAH_MAX
+            ? '<p class="mi-empty" style="padding:0.4rem 1rem;text-align:start">' + esc(t.ayahShowing + " " + num(AYAH_MAX) + " " + t.ayahOf + " " + num(hits.length) + " " + t.ayahResultsWord) + '</p>' : "";
+          box.innerHTML = countHtml + hits.slice(0, AYAH_MAX).map(function (m) {
             var sNum = (m.surah && typeof m.surah === "object") ? m.surah.number : m.surah;
             var meta = metaOf(sNum);
             var ref = surahName(meta) + (lang === "ar" ? " · الآية " : " · Ayah ") + num(m.numberInSurah);
@@ -3559,7 +3618,7 @@ body.mushaf-full .mushaf-fab { display: none; }
             .catch(function () { renderHits([]); });
         } else {
           getQuranText().then(function () { renderHits(searchAyahsLocal(q)); })
-            .catch(function () { renderHits([]); });
+            .catch(function () { renderError(); });
         }
       }
       /* Opening a page from the Mushaf index keeps the index as a live
@@ -3668,7 +3727,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         if (ayBtn) {
           var s = Number(ayBtn.getAttribute("data-ms-surah")), a = Number(ayBtn.getAttribute("data-ms-ayah"));
           searchJump = { s: s, a: a };
-          ayahHl[s + ":" + a] = hlColor;
+          /* الوصول من البحث: وميض ذهبي رقيق يختفي، لا تظليل قلم ثابت */
           var pg = Number(ayBtn.getAttribute("data-ms-page")) || 0;
           var go = function (page) {
             mushafIndexScroll = mushafIndexEl.scrollTop || 0;
