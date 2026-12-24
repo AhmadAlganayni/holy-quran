@@ -4346,12 +4346,39 @@ body.mushaf-full .mushaf-fab { display: none; }
          عبر الجلسات من Cache Storage ولا تُمسح مع تحديثات التطبيق.
          الصوتيات مستثناة من التنزيل التلقائي: خيار تنزيل لكل قارئ. */
       var OFFLINE_CACHES = { shell: "holy-quran-resources", fonts: "holy-quran-fonts", data: "holy-quran-data", audio: "holy-quran-audio" };
-      var offlineState = { running: false, paused: false, done: 0, total: 0, failed: 0, complete: false, background: false };
+      var offlineState = { running: false, starting: false, paused: false, done: 0, total: 0, failed: 0, complete: false, background: false, bgReg: null };
+      /* v69: العدّاد فريد دائمًا — done لا يتجاوز total والنسبة لا
+         تتجاوز ١٠٠ مهما تكررت النسخ أو المحفّزات. */
+      function shownDone(done, total) {
+        done = Math.max(0, done || 0);
+        return total ? Math.min(done, total) : done;
+      }
+      function progressPercent(done, total) {
+        if (!total) return 0;
+        var pc = Math.floor(shownDone(done, total) * 100 / total);
+        return pc < 0 ? 0 : pc > 100 ? 100 : pc;
+      }
       try { offlineState.paused = localStorage.getItem("holyquran-dl-paused") === "1"; } catch (e) {}
       function setDownloadPaused(v) {
         offlineState.paused = !!v;
         try { localStorage.setItem("holyquran-dl-paused", v ? "1" : "0"); } catch (e) {}
-        if (v) releaseWakeLock();
+        if (v) {
+          releaseWakeLock();
+          /* v69: الإيقاف اليدوي يوقف كل المسارات فعلًا: قائمة مزامنة
+             عامل الخدمة تُفرَّغ ودفعة Background Fetch الجارية تُلغى،
+             فلا يكمل التنزيل من وراء المستخدم. ما نزل يبقى محفوظًا. */
+          saveDownloadQueue([]);
+          if (offlineState.background) {
+            var bgReg = offlineState.bgReg;
+            offlineState.background = false;
+            offlineState.running = false;
+            offlineState.bgReg = null;
+            if (bgFetchTimer) { clearInterval(bgFetchTimer); bgFetchTimer = null; }
+            if (bgReg && bgReg.abort && !bgReg.result) {
+              try { var ap = bgReg.abort(); if (ap && ap.catch) ap.catch(function () {}); } catch (e) {}
+            }
+          }
+        }
       }
       var dlWakeLock = null;
       function requestWakeLock() {
@@ -4395,14 +4422,15 @@ body.mushaf-full .mushaf-fab { display: none; }
       }
       function offlineBoxHTML() {
         var t = T(), h = "";
-        var pc = offlineState.total ? Math.floor(offlineState.done * 100 / offlineState.total) : 0;
+        var pc = progressPercent(offlineState.done, offlineState.total);
+        var doneShown = shownDone(offlineState.done, offlineState.total);
         if (offlineState.complete) h += '<p class="set-note">' + esc(t.dlReady) + "</p>";
-        else if (offlineState.paused && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
+        else if (offlineState.paused && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(doneShown), num(offlineState.total), num(pc))) + "</p>" +
           '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
-        else if (offlineState.running) h += '<p class="set-note">' + esc(t.dlProgress(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
+        else if (offlineState.running) h += '<p class="set-note">' + esc(t.dlProgress(num(doneShown), num(offlineState.total), num(pc))) + "</p>" +
           '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
         else if (offlineState.failed) h += '<p class="set-note">' + esc(t.dlFailed) + "</p>";
-        else if (offlineState.done && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
+        else if (offlineState.done && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(doneShown), num(offlineState.total), num(pc))) + "</p>" +
           '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
         else h += '<p class="set-note">' + esc(t.dlWaiting) + "</p>";
         if (!offlineState.complete) h += '<p class="set-note">' + esc(t.dlBgNote) + "</p>" +
@@ -4413,14 +4441,16 @@ body.mushaf-full .mushaf-fab { display: none; }
         if (offlineState.running)
           h += '<button type="button" class="segbtn" data-offline-pause="1">' + esc(offlineState.paused ? t.dlResume : t.dlPause) + "</button>";
         h += "</div>";
-        var apc = Math.floor(audioDlState.done * 100 / audioDlState.total);
+        var apc = progressPercent(audioDlState.done, audioDlState.total);
         h += '<p class="set-note">' + esc(t.dlAudioNote) + "</p>";
         if (audioDlState.completeFor[reciter]) h += '<p class="set-note">' + esc(t.dlAudioReady) + "</p>";
         else if (audioDlState.running && audioDlState.reciter === reciter)
-          h += '<p class="set-note">' + esc(t.dlAudioProgress(num(audioDlState.done), num(audioDlState.total), num(apc))) + "</p>" +
+          h += '<p class="set-note">' + esc(t.dlAudioProgress(num(shownDone(audioDlState.done, audioDlState.total)), num(audioDlState.total), num(apc))) + "</p>" +
             '<div class="offline-bar"><i style="width:' + apc + '%"></i></div>';
         h += '<p class="set-note storage-breakdown"></p>';
-        if (storageState.opaque || storageState.dupes)
+        /* v69: لا تنظيف أثناء تنزيل جارٍ — حذف نسخ مكررة وسط الكتابة
+           قد يمسّ ما يُكتب الآن؛ بعد الاكتمال يعمل تلقائيًا. */
+        if ((storageState.opaque || storageState.dupes) && !offlineState.running && !audioDlState.running)
           h += '<div class="reset-row"><button type="button" class="segbtn" data-storage-clean="1">' +
             esc(storageState.cleaning ? t.stCleaning : t.stCleanup) + "</button></div>";
         else if (storageState.cleaned) h += '<p class="set-note">' + esc(t.stCleaned) + "</p>";
@@ -4438,11 +4468,12 @@ body.mushaf-full .mushaf-fab { display: none; }
         document.querySelectorAll(".offline-box").forEach(function (el) {
           var pauseBtn = el.querySelector("[data-offline-pause]");
           if (inPlace && pauseBtn) {
-            var t = T(), pc = offlineState.total ? Math.floor(offlineState.done * 100 / offlineState.total) : 0;
+            var t = T(), pc = progressPercent(offlineState.done, offlineState.total);
+            var doneShown = shownDone(offlineState.done, offlineState.total);
             var note = el.querySelector(".set-note");
             if (note) note.textContent = offlineState.paused
-              ? t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))
-              : t.dlProgress(num(offlineState.done), num(offlineState.total), num(pc));
+              ? t.dlPaused(num(doneShown), num(offlineState.total), num(pc))
+              : t.dlProgress(num(doneShown), num(offlineState.total), num(pc));
             var bar = el.querySelector(".offline-bar > i");
             if (bar) bar.style.width = pc + "%";
             pauseBtn.textContent = offlineState.paused ? t.dlResume : t.dlPause;
@@ -4506,7 +4537,12 @@ body.mushaf-full .mushaf-fab { display: none; }
           var items = resourceList();
           offlineState.total = items.length;
           offlineState.done = items.filter(function (it) { return have[normalizeCacheUrl(it.url)]; }).length;
-          offlineState.complete = offlineState.done >= offlineState.total;
+          offlineState.complete = offlineState.total > 0 && offlineState.done >= offlineState.total;
+          if (offlineState.complete && offlineState.background) {
+            /* كل الموارد موجودة فعلًا: حالة اكتمال صادقة، لا «جارٍ
+               التنزيل» عالقًا بعد انتهاء دفعة الخلفية. */
+            offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
+          }
           refreshOfflineBox();
         }).catch(function () {});
       }
@@ -4514,7 +4550,10 @@ body.mushaf-full .mushaf-fab { display: none; }
         var items = [], seen = {};
         function add(url, cache) {
           var abs = new URL(url, location.href).href;
-          if (seen[abs]) return; seen[abs] = 1;
+          /* v69: التفريد بالرابط القانوني المطبّع، فصيغ الرابط
+             المختلفة للمورد نفسه لا تُحسب موردين. */
+          var key = normalizeCacheUrl(abs);
+          if (seen[key]) return; seen[key] = 1;
           items.push({ url: abs, cache: cache });
         }
         /* v61: لا "./" هنا — تطبيعها يطابق "./index.html" فبدت نسخة
@@ -4585,7 +4624,13 @@ body.mushaf-full .mushaf-fab { display: none; }
             list.forEach(function (e) {
               if (e.cache === "holy-quran-meta") return;
               var k = normalizeCacheUrl(e.url);
-              if (!all[k] || rank(e.cache) > rank(all[k].cache)) all[k] = e;
+              if (!all[k]) { all[k] = e; e.copies = [e]; }
+              else {
+                all[k].copies.push(e);
+                if (rank(e.cache) > rank(all[k].cache)) {
+                  e.copies = all[k].copies; all[k] = e;
+                }
+              }
             });
           });
           return all;
@@ -4598,9 +4643,53 @@ body.mushaf-full .mushaf-fab { display: none; }
         }).then(function (hit) {
           if (!hit || hit.type === "opaque") return false; /* لا نسخ للمعتم: يضاعف الحشو */
           return caches.open(item.cache).then(function (dst) {
-            return dst.put(item.url, hit.clone ? hit.clone() : hit);
-          }).then(function () { return true; });
+            return dst.put(item.url, hit.clone ? hit.clone() : hit).then(function () {
+              return dst.match(item.url);
+            });
+          }).then(function (verified) {
+            /* v69: ترحيل = نقل لا نسخ. النسخ دون حذف المصدر كان يصنع
+               نسخة ثانية دائمة تضخّم المساحة والعدّ. لا يُحذف المصدر
+               إلا بعد التحقق من نسخة باقية سليمة في الكاش الصحيح،
+               وأصول الشيل لا تُحذف أبدًا. */
+            if (!verified || !verified.ok || verified.type === "opaque") return false;
+            if (isShellAssetUrl(found.url)) return true;
+            var extras = (found.copies || [found]).filter(function (e) {
+              return e.cache !== item.cache && !isShellAssetUrl(e.url);
+            });
+            return Promise.all(extras.map(function (e) {
+              return caches.open(e.cache).then(function (src) { return src.delete(e.url); })
+                .catch(function () {});
+            })).then(function () { return true; });
+          });
         }).catch(function () { return false; });
+      }
+      function dedupeExtras(item, found) {
+        /* v69: نسخة صحيحة في كاشها ونسخ زائدة في كاشات أخرى: الزائدة
+           القديمة قد تظلّل الصحيحة في caches.match (ترتيب إنشاء
+           الكاشات). تُحذف الزوائد فقط بعد التحقق من باقية سليمة
+           بحجم فعلي، والشيل لا يُمس. */
+        if (!found || !found.copies || found.copies.length < 2) return Promise.resolve(true);
+        if (isShellAssetUrl(item.url)) return Promise.resolve(true);
+        return caches.open(found.cache).then(function (c) { return c.match(found.url); })
+          .then(function (keep) {
+            if (!keep || !keep.ok || keep.type === "opaque") return false;
+            var sizeP = Promise.resolve(0);
+            try {
+              var cl = keep.headers && keep.headers.get && keep.headers.get("content-length");
+              if (cl) sizeP = Promise.resolve(parseInt(cl, 10) || 0);
+              else if (keep.clone) sizeP = keep.clone().blob().then(function (b) { return b.size; });
+            } catch (e) {}
+            return sizeP.then(function (bytes) {
+              if (!bytes) return false;
+              var extras = found.copies.filter(function (e) {
+                return e !== found && !isShellAssetUrl(e.url);
+              });
+              return Promise.all(extras.map(function (e) {
+                return caches.open(e.cache).then(function (c) { return c.delete(e.url); })
+                  .catch(function () {});
+              })).then(function () { return true; });
+            });
+          }).catch(function () { return false; });
       }
       function downloadOne(item, opaque) {
         /* CORS first even for audio: opaque responses carry huge quota
@@ -4618,29 +4707,67 @@ body.mushaf-full .mushaf-fab { display: none; }
         return attempt(2);
       }
       function runDownloadQueue(items, state, concurrency, opaque, onTick) {
+        /* v69 (جذر ٥٤٣٠ من ٢٦١٧): قوائم متوازية كانت تتقاسم
+           offlineState وتزوّد done++ عن العنصر نفسه مرارًا. الآن:
+           قفل بدء ذرّي في startResourceDownload يمنع التوازي، وهذه
+           القائمة نفسها تُفرّد عناصرها بالرابط القانوني وتشتق done
+           من مجموعة فريدة (موجود + ناجح) فلا يتجاوز الإجمالي أبدًا،
+           وتعيد فحص كل الكاشات قبل أي جلب فلا يُعاد تنزيل محفوظ. */
+        var uniq = [], seenKeys = {};
+        items.forEach(function (it) {
+          var k = normalizeCacheUrl(it.url);
+          if (seenKeys[k]) return; seenKeys[k] = 1; uniq.push(it);
+        });
+        items = uniq;
         return cachedUrlSets().then(function (have) {
-          var queue = [], migrate = [];
+          var queue = [], migrate = [], present = {}, succeeded = {}, failedKeys = {};
           items.forEach(function (it) {
-            var found = have[normalizeCacheUrl(it.url)];
+            var k = normalizeCacheUrl(it.url);
+            var found = have[k];
             if (!found) queue.push(it);
-            else if (found.cache !== it.cache) migrate.push(migrateCachedItem(it, found));
+            else {
+              present[k] = 1;
+              if (found.cache !== it.cache) migrate.push(migrateCachedItem(it, found));
+              else if (found.copies && found.copies.length > 1) migrate.push(dedupeExtras(it, found));
+            }
           });
-          state.done = items.length - queue.length;
-          return Promise.all(migrate).then(function () { return queue; });
-        }).then(function (queue) {
           state.total = items.length;
           state.failed = 0;
+          var recount = function () {
+            var n = 0, k;
+            for (k in present) n++;
+            for (k in succeeded) if (!present[k]) n++;
+            state.done = Math.min(state.total, n);
+          };
+          recount();
+          return Promise.all(migrate).then(function () {
+            return { queue: queue, present: present, succeeded: succeeded,
+                     failedKeys: failedKeys, recount: recount };
+          });
+        }).then(function (ctx) {
           if (onTick) onTick();
           var idx = 0;
           function worker() {
-            if (idx >= queue.length) return Promise.resolve();
+            if (idx >= ctx.queue.length) return Promise.resolve();
             if (state.paused) return new Promise(function (r) { setTimeout(r, 600); }).then(worker);
-            var item = queue[idx++];
-            return downloadOne(item, opaque).then(function () { state.done++; },
-              function () { state.failed++; }).then(function () {
-                if (onTick && (state.done + state.failed) % 5 === 0) onTick();
-                return worker();
-              });
+            var item = ctx.queue[idx++];
+            var key = normalizeCacheUrl(item.url);
+            var recheck = window.caches && caches.match
+              ? caches.match(item.url).catch(function () { return null; })
+              : Promise.resolve(null);
+            return recheck.then(function (hit) {
+              /* وصل أثناء الانتظار (مزامنة/دفعة خلفية/تبويب آخر):
+                 موجود فلا يُجلب ولا تُصنع نسخة ثانية. المعتم وحده
+                 يُستبدل بنسخة CORS عند تنزيل غير معتم. */
+              if (hit && (hit.type !== "opaque" || opaque)) { ctx.succeeded[key] = 1; return null; }
+              return downloadOne(item, opaque).then(function () { ctx.succeeded[key] = 1; });
+            }).then(function () { ctx.recount(); }, function () {
+              if (!ctx.failedKeys[key]) { ctx.failedKeys[key] = 1; state.failed++; }
+              ctx.recount();
+            }).then(function () {
+              if (onTick && (state.done + state.failed) % 5 === 0) onTick();
+              return worker();
+            });
           }
           var workers = [];
           for (var i = 0; i < concurrency; i++) workers.push(worker());
@@ -4683,6 +4810,7 @@ body.mushaf-full .mushaf-fab { display: none; }
       var bgFetchTimer = null;
       function watchBackgroundFetch(bgReg) {
         offlineState.background = true;
+        offlineState.bgReg = bgReg || null;
         if (bgReg && bgReg.addEventListener) bgReg.addEventListener("progress", function () { refreshOfflineCounts(); });
         if (bgFetchTimer) clearInterval(bgFetchTimer);
         bgFetchTimer = setInterval(function () {
@@ -4690,19 +4818,19 @@ body.mushaf-full .mushaf-fab { display: none; }
           refreshOfflineCounts().then(function () {
             if (offlineState.complete) {
               clearInterval(bgFetchTimer); bgFetchTimer = null;
-              offlineState.running = false; offlineState.background = false;
+              offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
               saveDownloadQueue([]); /* لا قائمة قديمة تُعيد ما نزل */
               releaseWakeLock(); refreshOfflineBox();
             } else if (bgReg && bgReg.result === "success") {
               clearInterval(bgFetchTimer); bgFetchTimer = null;
-              offlineState.running = false; offlineState.background = false;
+              offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
               if (!offlineState.paused) startResourceDownload(false); /* الدفعة التالية */
             } else if (bgReg && (bgReg.result === "failure" || bgReg.result === "abort")) {
               /* v67: فشل الدفعة كان يترك running عالقًا فلا يستأنف
                  شيء حتى إعادة الفتح. الآن: قائمة الصفحة تكمل الناقص
                  فقط (المحفوظ لا يُعاد) بدل تكرار دفعة نظامية فاشلة. */
               clearInterval(bgFetchTimer); bgFetchTimer = null;
-              offlineState.running = false; offlineState.background = false;
+              offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
               offlineState.bfFailed = true;
               if (!offlineState.paused) startResourceDownload(false);
             }
@@ -4737,12 +4865,19 @@ body.mushaf-full .mushaf-fab { display: none; }
         }).catch(function () { return false; });
       }
       function startResourceDownload(manual) {
+        /* v69 (الجذر): running كان يُضبط بعد await فحص الكاش، فكل
+           محفّزات الفتح (pageshow/focus/online/visibility/المؤقّت)
+           تجاوزت الحارس وأطلقت قوائم متوازية على الحالة نفسها.
+           starting يُضبط متزامنًا قبل أي await فيلتحم الجميع ببدء
+           واحد، ويُحرَّر لحظة ضبط running فيتولى الحارس مكانه. */
+        if (offlineState.starting) return Promise.resolve(false);
         if (offlineState.running) { /* زر الاستئناف أثناء الإيقاف المؤقت */
-          if (offlineState.paused) { setDownloadPaused(false); requestWakeLock(); refreshOfflineBox(); }
+          if (manual && offlineState.paused) { setDownloadPaused(false); requestWakeLock(); refreshOfflineBox(); }
           return Promise.resolve(false);
         }
         if (!window.caches) return Promise.resolve(false);
         if (!manual && offlineState.paused) { refreshOfflineBox(); return Promise.resolve(false); }
+        offlineState.starting = true;
         if (manual) {
           setDownloadPaused(false);
           offlineState.bfFailed = false; /* محاولة يدوية جديدة: جرّب النظامي مجددًا */
@@ -4752,11 +4887,17 @@ body.mushaf-full .mushaf-fab { display: none; }
           } catch (e) {}
         }
         var conn = navigator.connection;
-        if (!manual && conn && conn.saveData) { refreshOfflineBox(); return Promise.resolve(false); }
+        if (!manual && conn && conn.saveData) {
+          offlineState.starting = false; refreshOfflineBox(); return Promise.resolve(false);
+        }
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         var items = resourceList();
         return refreshOfflineCounts().then(function () {
-        offlineState.running = true; setDownloadPaused(false);
+        if (offlineState.paused && !manual) {
+          offlineState.starting = false; refreshOfflineBox(); return false;
+        }
+        offlineState.running = true; offlineState.starting = false;
+        if (manual) setDownloadPaused(false);
         if (offlineState.done < offlineState.total) offlineState.complete = false;
         refreshOfflineBox(); requestWakeLock(); registerBackgroundSync();
         return cachedUrlSets().then(function (have) {
@@ -4776,7 +4917,12 @@ body.mushaf-full .mushaf-fab { display: none; }
           return null;
         }).then(function () {
           /* Google Fonts woff2 files referenced by the cached CSS */
-          return caches.match(items[6].url).then(function (hit) {
+          var cssItem = items.filter(function (it) {
+            return it.url.indexOf("fonts.googleapis.com") !== -1;
+          })[0];
+          if (!cssItem) return null;
+          return caches.open(cssItem.cache).then(function (c) { return c.match(cssItem.url); })
+            .then(function (hit) {
             if (!hit) return null;
             return hit.clone().text().then(function (css) {
               var urls = [], m, re = /url\((https:[^)]+)\)/g;
@@ -4794,6 +4940,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           return offlineState.complete;
         }).catch(function () {
           offlineState.running = false; offlineState.background = false;
+          offlineState.starting = false; offlineState.bgReg = null;
           releaseWakeLock(); refreshOfflineBox(); return false;
         });
         });
@@ -4911,6 +5058,38 @@ body.mushaf-full .mushaf-fab { display: none; }
             /\/(index\.html|emblem\.png|manifest\.webmanifest|icon-\d+\.png)$/.test(url.pathname);
         } catch (e) { return false; }
       }
+      function cacheRank(name) {
+        if (name === OFFLINE_CACHES.fonts || name === OFFLINE_CACHES.data ||
+            name === OFFLINE_CACHES.audio || name === OFFLINE_CACHES.shell) return 3;
+        if (/^holy-quran-v\d+$/.test(name)) return 1;
+        return 2;
+      }
+      function auditKeeper(list) {
+        /* النسخة الباقية المعتمدة: غير معتمة، سليمة، بحجم فعلي،
+           وفي الكاش الصحيح إن أمكن. */
+        var sorted = list.slice().sort(function (a, b) {
+          var sa = (a.opaque ? 0 : 4) + (a.ok ? 2 : 0) + (a.bytes > 0 ? 1 : 0);
+          var sb = (b.opaque ? 0 : 4) + (b.ok ? 2 : 0) + (b.bytes > 0 ? 1 : 0);
+          if (sb !== sa) return sb - sa;
+          return cacheRank(b.cache) - cacheRank(a.cache);
+        });
+        return sorted[0] || null;
+      }
+      function storageCategory(u) {
+        try {
+          var url = new URL(u, location.href);
+          if (url.hostname === "verses.quran.foundation" ||
+              url.hostname === "fonts.googleapis.com" ||
+              url.hostname === "fonts.gstatic.com" ||
+              /\.woff2?$/.test(url.pathname)) return "fonts";
+          if (url.hostname === "cdn.islamic.network" ||
+              url.hostname === "audio.qurancdn.com" ||
+              url.hostname === "mirrors.quranicaudio.com" ||
+              url.hostname === "everyayah.com" ||
+              /\.mp3$/.test(url.pathname)) return "audio";
+        } catch (e) {}
+        return "data";
+      }
       function auditStorage() {
         if (!window.caches || !caches.keys) return Promise.resolve(null);
         return caches.keys().then(function (names) {
@@ -4952,21 +5131,28 @@ body.mushaf-full .mushaf-fab { display: none; }
         }).then(function (lists) {
           var entries = [];
           lists.forEach(function (l) { entries = entries.concat(l); });
+          /* v69: المساحة تُحسب مرة واحدة لكل مورد قانوني فريد —
+             جمع كل النسخ عبر الكاشات كان يضخّم الخطوط/النصوص.
+             الشيل وكاش الميتا خارج التفصيل، والتصنيف بنوع الرابط
+             لا باسم الكاش الذي وُجدت فيه النسخة. */
           var bd = { fonts: 0, data: 0, audio: 0 };
           var byNorm = {};
           entries.forEach(function (e) {
-            if (e.cache === OFFLINE_CACHES.fonts) bd.fonts += e.bytes;
-            else if (e.cache === OFFLINE_CACHES.audio) bd.audio += e.bytes;
-            else bd.data += e.bytes;
+            if (e.cache === "holy-quran-meta") return;
             var k = normalizeCacheUrl(e.url);
             (byNorm[k] = byNorm[k] || []).push(e);
           });
-          var dupes = 0;
+          var dupes = 0, opaqueUnique = 0;
           Object.keys(byNorm).forEach(function (k) {
-            if (isShellAssetUrl(byNorm[k][0].url)) return; /* الشيل ليس تكرارًا */
-            if (byNorm[k].length > 1) dupes += byNorm[k].length - 1;
+            var list = byNorm[k];
+            if (isShellAssetUrl(list[0].url)) return; /* الشيل ليس تكرارًا */
+            if (list.length > 1) dupes += list.length - 1;
+            var keep = auditKeeper(list);
+            if (!keep) return;
+            if (keep.opaque) opaqueUnique++;
+            bd[storageCategory(keep.url)] += keep.bytes || 0;
           });
-          storageState.opaque = entries.filter(function (e) { return e.opaque; }).length;
+          storageState.opaque = opaqueUnique;
           storageState.dupes = dupes;
           storageState.breakdown = bd;
           fillStorageBreakdown();
@@ -4975,6 +5161,9 @@ body.mushaf-full .mushaf-fab { display: none; }
       }
       function cleanupStorage(manual) {
         if (storageState.cleaning || !window.caches) return Promise.resolve(false);
+        /* v69: لا حذف نسخ أثناء تنزيل جارٍ (موارد أو صوت) — التنظيف
+           بعد الاكتمال تلقائيًا أو يدويًا والتطبيق ساكن. */
+        if (offlineState.running || audioDlState.running) return Promise.resolve(false);
         var online = navigator.onLine !== false;
         if (!manual && !online) return Promise.resolve(false);
         storageState.cleaning = true; storageState.cleaned = false;
@@ -4988,20 +5177,38 @@ body.mushaf-full .mushaf-fab { display: none; }
             var m = e.url.match(/\/ar\.([^/]+)\/(\d+)\.mp3$/);
             if (m) audioCounts[m[1]] = (audioCounts[m[1]] || 0) + 1;
           });
-          var tasks = [];
+          var tasks = [], delSeen = {};
           function delEntry(e) {
             return caches.open(e.cache).then(function (c) { return c.delete(e.url); }).catch(function () {});
+          }
+          function delTask(e) {
+            var dk = e.cache + "\n" + e.url;
+            if (delSeen[dk]) return;
+            delSeen[dk] = 1;
+            tasks.push(function () { return delEntry(e); });
+          }
+          function verifiedKeeper(list) {
+            var keep = auditKeeper(list);
+            return (keep && !keep.opaque && keep.ok && keep.bytes > 0) ? keep : null;
           }
           function replaceEntry(e, fetchUrl, putUrl, putCache) {
             return fetch(fetchUrl).then(function (res) {
               if (!res || !res.ok) throw new Error("http");
-              return caches.open(putCache).then(function (c) { return c.put(putUrl, res); });
-            }).then(function () {
-              if (e.cache !== putCache || e.url !== putUrl) return delEntry(e);
+              return caches.open(putCache).then(function (c) {
+              return c.put(putUrl, res).then(function () { return c.match(putUrl); });
+            });
+            }).then(function (verified) {
+              /* لا حذف للقديم إلا بعد نسخة باقية سليمة مؤكدة */
+              if (verified && verified.ok && verified.type !== "opaque" &&
+                  (e.cache !== putCache || e.url !== putUrl)) return delEntry(e);
             }).catch(function () { /* أبقِ القديم: لا فقدان للأوفلاين */ });
           }
           /* ١) العناصر المعتمة: استبدال بنسخة CORS أولًا ثم حذف القديم */
           audit.entries.filter(function (e) { return e.opaque && !isShellAssetUrl(e.url); }).forEach(function (e) {
+            /* نسخة معتمة زائدة وبجانبها نسخة سليمة مؤكدة: تُحذف
+               الزائدة فقط، بلا إعادة تنزيل ولا مخاطرة بالأوفلاين. */
+            var keeper = verifiedKeeper(audit.byNorm[normalizeCacheUrl(e.url)] || []);
+            if (keeper && keeper !== e) { delTask(e); return; }
             var item = resMap[normalizeCacheUrl(e.url)];
             var am = e.url.match(/\/ar\.([^/]+)\/(\d+)\.mp3$/);
             if (item) { if (online) tasks.push(function () { return replaceEntry(e, item.url, item.url, item.cache); }); }
@@ -5009,7 +5216,7 @@ body.mushaf-full .mushaf-fab { display: none; }
               var mirror = audioMirrorUrl(am[1], parseInt(am[2], 10));
               if (mirror && online) tasks.push(function () { return replaceEntry(e, mirror, e.url, OFFLINE_CACHES.audio); });
               else if (!mirror && (audioCounts[am[1]] || 0) >= 6236) { /* قارئ كامل بلا مرآة: يُترك */ }
-              else if (online) tasks.push(function () { return delEntry(e); }); /* صوت جزئي/شارد معتم */
+              else if (online) delTask(e); /* صوت جزئي/شارد معتم */
             }
             else if (online) {
               /* v67: مجهول معتم قد يكون موردًا بصيغة رابط مختلفة —
@@ -5023,14 +5230,13 @@ body.mushaf-full .mushaf-fab { display: none; }
             var list = audit.byNorm[k];
             if (list.length < 2) return;
             if (isShellAssetUrl(list[0].url)) return; /* v61: الشيل لا يُحذف أبدًا */
-            var item = resMap[k];
-            var keep = list.filter(function (e) { return !e.opaque && e.ok && e.bytes > 0 && (!item || e.cache === item.cache); })[0] ||
-                       list.filter(function (e) { return !e.opaque && e.ok && e.bytes > 0; })[0] || null;
-            /* v67: لا حذف مكرر إلا ونسخة باقية سليمة مؤكدة (ok وحجم
-               فعلي) — نسخة خطأ/فارغة لا تبرر حذف نسخة صالحة. */
+            /* v67/v69: لا حذف مكرر إلا ونسخة باقية سليمة مؤكدة
+               (غير معتمة، ok، حجم فعلي) — عندها تُحذف كل الزوائد
+               بما فيها المعتمة، وتبقى نسخة واحدة فقط. */
+            var keep = verifiedKeeper(list);
             if (!keep) return;
             list.forEach(function (e) {
-              if (e !== keep && !e.opaque) tasks.push(function () { return delEntry(e); });
+              if (e !== keep) delTask(e);
             });
           });
           var idx = 0;
@@ -5052,10 +5258,12 @@ body.mushaf-full .mushaf-fab { display: none; }
       }
       function refreshAudioComplete() {
         if (!window.caches) return;
-        caches.open(OFFLINE_CACHES.audio).then(function (c) { return c.keys(); }).then(function (reqs) {
+        /* v69: عدّ فريد بالرابط القانوني عبر كل الكاشات — نسخ
+           مكررة/صيغ روابط لا تصنع «قارئًا كاملًا» وهميًا. */
+        cachedUrlSets().then(function (have) {
           var counts = {};
-          reqs.forEach(function (r) {
-            var m = r.url.match(/\/ar\.([^/]+)\/\d+\.mp3$/);
+          Object.keys(have).forEach(function (k) {
+            var m = k.match(/\/ar\.([^/]+)\/\d+\.mp3$/);
             if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
           });
           Object.keys(counts).forEach(function (rec) { if (counts[rec] >= 6236) audioDlState.completeFor[rec] = true; });

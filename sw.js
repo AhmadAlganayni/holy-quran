@@ -14,8 +14,17 @@
    precached under BOTH keys, precache is per-asset resilient (one
    failed icon cannot kill the whole install), old shell caches are
    deleted only after the new shell is verified present, and every
-   fetch handler always resolves to a real Response — never undefined. */
-var CACHE = 'holy-quran-v68';
+   fetch handler always resolves to a real Response — never undefined.
+
+   v69 root fix (counter 5430 of 2617, 207%): the page start guard was
+   set only after an async cache scan, so every open trigger launched a
+   parallel download queue sharing one counter. The page now locks
+   synchronously and derives progress from a unique-resource set. Here:
+   legacy/BF copies converge to ONE copy (copy, verify survivor, delete
+   extras — never shell assets), the sync queue dedupes canonically and
+   defers while the app page is visible (the page queue owns the
+   download then, and manual pause/Data Saver are respected). */
+var CACHE = 'holy-quran-v69';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -130,8 +139,15 @@ function cacheFirst(cacheName, request, store) {
          only as an offline fallback. */
       return caches.match(request, { ignoreSearch: false }).then(function (legacy) {
         if (legacy && legacy.type !== 'opaque') {
+          /* v69: نقل لا نسخ — النسخ دون حذف المصدر صنع نسخة ثانية
+             دائمة. تُحذف النسخ الأخرى بعد التحقق من الباقية. */
           var copy = legacy.clone();
-          c.put(request, copy).catch(function () {});
+          var reqUrl = typeof request === 'string' ? request : request.url;
+          c.put(request, copy).then(function () { return c.match(request); })
+            .then(function (verified) {
+              if (verified && verified.ok && verified.type !== 'opaque')
+                return deleteCopiesElsewhere(reqUrl, cacheName);
+            }).catch(function () {});
           return legacy;
         }
         return null;
@@ -178,7 +194,14 @@ self.addEventListener('fetch', function (e) {
           /* Never copy an opaque audio entry into another cache: that
              duplicates its quota padding. Serve it where it lives. */
           if (legacy) {
-            if (legacy.type !== 'opaque') { var copy = legacy.clone(); c.put(e.request.url, copy).catch(function () {}); }
+            if (legacy.type !== 'opaque') {
+              var copy = legacy.clone();
+              c.put(e.request.url, copy).then(function () { return c.match(e.request.url); })
+                .then(function (verified) {
+                  if (verified && verified.ok && verified.type !== 'opaque')
+                    return deleteCopiesElsewhere(e.request.url, AUDIO_CACHE);
+                }).catch(function () {});
+            }
             return legacy;
           }
           return fetch(e.request);
@@ -257,18 +280,92 @@ function cacheNameForUrl(u) {
     return DATA_CACHE;
   } catch (e) { return DATA_CACHE; }
 }
-function storeBackgroundFetch(event) {
-  return event.registration.matchAll().then(function (records) {
-    return Promise.all(records.map(function (record) {
-      return record.responseReady.then(function (response) {
-        if (!response || !response.ok || response.type === 'opaque') return null;
-        var url = record.request.url;
-        return caches.open(cacheNameForUrl(url)).then(function (c) {
-          return c.put(url, response.clone ? response.clone() : response);
+function isShellAssetUrlSW(u) {
+  try {
+    var url = new URL(u, self.location.href);
+    if (url.origin !== self.location.origin) return false;
+    return url.pathname.slice(-1) === '/' ||
+      /\/(index\.html|emblem\.png|manifest\.webmanifest|icon-\d+\.png)$/.test(url.pathname);
+  } catch (e) { return false; }
+}
+/* حذف نسخ الرابط نفسه من كل كاش عدا الباقي المعتمد — لا يُستدعى إلا
+   بعد التحقق من نسخة باقية سليمة، ولا يمس أصول الشيل أبدًا. */
+function deleteCopiesElsewhere(url, keepCache) {
+  if (isShellAssetUrlSW(url)) return Promise.resolve();
+  var key = normalizeCacheUrl(url);
+  return caches.keys().then(function (names) {
+    return Promise.all(names.filter(function (n) {
+      return n !== keepCache && n !== 'holy-quran-meta';
+    }).map(function (n) {
+      return caches.open(n).then(function (c) {
+        return c.keys().then(function (reqs) {
+          return Promise.all(reqs.filter(function (r) {
+            return normalizeCacheUrl(r.url) === key && !isShellAssetUrlSW(r.url);
+          }).map(function (r) { return c.delete(r.url); }));
         });
-      }).catch(function () { return null; });
+      }).catch(function () {});
     }));
-  });
+  }).catch(function () {});
+}
+function scanCacheCopies() {
+  /* خريطة رابط قانوني -> [{cache,url}] عبر كل الكاشات (عدا الميتا) */
+  return caches.keys().then(function (names) {
+    return Promise.all(names.filter(function (n) { return n !== 'holy-quran-meta'; })
+      .map(function (n) {
+        return caches.open(n).then(function (c) { return c.keys(); })
+          .then(function (reqs) {
+            return reqs.map(function (r) { return { cache: n, url: r.url }; });
+          }).catch(function () { return []; });
+      }));
+  }).then(function (lists) {
+    var map = {};
+    lists.forEach(function (l) {
+      l.forEach(function (e) {
+        var k = normalizeCacheUrl(e.url);
+        (map[k] = map[k] || []).push(e);
+      });
+    });
+    return map;
+  }).catch(function () { return {}; });
+}
+function storeBackgroundFetch(event) {
+  /* v69: نتائج الدفعة تتقارب لنسخة واحدة في الكاش الصحيح: إن وُجدت
+     نسخة سليمة هناك لا تُكتب ثانية وتُحذف الزوائد؛ وإن وُجدت في كاش
+     آخر تُكتب نسخة الدفعة في الصحيح ثم تُحذف القديمة بعد التحقق.
+     سجلات مكررة داخل الدفعة نفسها تُفرَّد بالرابط القانوني. */
+  return Promise.all([event.registration.matchAll(), scanCacheCopies()])
+    .then(function (pair) {
+      var records = pair[0], copies = pair[1], seen = {};
+      return Promise.all(records.map(function (record) {
+        var url = record.request.url;
+        var key = normalizeCacheUrl(url);
+        if (seen[key]) return null;
+        seen[key] = 1;
+        return record.responseReady.then(function (response) {
+          if (!response || !response.ok || response.type === 'opaque') return null;
+          var target = cacheNameForUrl(url);
+          var existing = copies[key] || [];
+          var inTarget = existing.filter(function (e) { return e.cache === target; })[0];
+          var checkTarget = inTarget
+            ? caches.open(target).then(function (c) { return c.match(inTarget.url); })
+                .catch(function () { return null; })
+            : Promise.resolve(null);
+          return checkTarget.then(function (have) {
+            if (have && have.ok && have.type !== 'opaque') {
+              return deleteCopiesElsewhere(url, target);
+            }
+            return caches.open(target).then(function (c) {
+              return c.put(url, response.clone ? response.clone() : response)
+                .then(function () { return c.match(url); });
+            }).then(function (verified) {
+              if (verified && verified.ok && verified.type !== 'opaque')
+                return deleteCopiesElsewhere(url, target);
+              return null;
+            });
+          });
+        }).catch(function () { return null; });
+      }));
+    });
 }
 self.addEventListener('backgroundfetchsuccess', function (e) {
   e.waitUntil(storeBackgroundFetch(e).then(function () {
@@ -314,7 +411,19 @@ function processDownloadQueue(limit) {
     : Promise.resolve(false);
   return bfActive.then(function (active) {
     if (active) return null;
-    return processDownloadQueueInner(limit, queueUrl);
+    /* v69: والتطبيق ظاهر، قائمة الصفحة هي صاحبة التنزيل (وتحترم
+       الإيقاف اليدوي وموفّر البيانات) — معالجة المزامنة فوقها كانت
+       تعيد جلب عناصر جارية. تُترك القائمة لما يُغلق التطبيق. */
+    var visible = (self.clients && self.clients.matchAll)
+      ? self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+          .then(function (cs) {
+            return cs.some(function (c) { return c.visibilityState === 'visible'; });
+          }).catch(function () { return false; })
+      : Promise.resolve(false);
+    return visible.then(function (isVisible) {
+      if (isVisible) return null;
+      return processDownloadQueueInner(limit, queueUrl);
+    });
   });
 }
 function processDownloadQueueInner(limit, queueUrl) {
@@ -323,6 +432,15 @@ function processDownloadQueueInner(limit, queueUrl) {
       if (!hit) return null;
       return hit.json().then(function (queue) {
         if (!Array.isArray(queue) || !queue.length) return null;
+        /* v69: تفريد القائمة بالرابط القانوني قبل أي معالجة */
+        var seenQ = {};
+        queue = queue.filter(function (item) {
+          if (!item || !item.url) return false;
+          var k = normalizeCacheUrl(item.url);
+          if (seenQ[k]) return false;
+          seenQ[k] = 1; return true;
+        });
+        if (!queue.length) return null;
         var batch = queue.slice(0, limit || 300);
         var rest = queue.slice(batch.length);
         /* v67: مسح كل الكاشات بروابط مطبّعة قبل أي جلب — عنصر محفوظ
@@ -342,7 +460,9 @@ function processDownloadQueueInner(limit, queueUrl) {
           function worker() {
             if (idx >= batch.length) return Promise.resolve();
             var item = batch[idx++];
-            if (haveSet[normalizeCacheUrl(item.url)]) return worker();
+            var itemKey = normalizeCacheUrl(item.url);
+            if (haveSet[itemKey]) return worker();
+            haveSet[itemKey] = 1; /* ادّعاء فوري: لا عاملان على عنصر واحد */
             return caches.match(item.url).then(function (have) {
               if (have) return null;
             return fetch(item.fetchUrl || item.url, { mode: 'cors' }).then(function (res) {
