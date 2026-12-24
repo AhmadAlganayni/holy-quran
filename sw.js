@@ -15,7 +15,7 @@
    failed icon cannot kill the whole install), old shell caches are
    deleted only after the new shell is verified present, and every
    fetch handler always resolves to a real Response — never undefined. */
-var CACHE = 'holy-quran-v66';
+var CACHE = 'holy-quran-v67';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -67,9 +67,40 @@ self.addEventListener('activate', function (e) {
   }).then(function (shellHit) {
     if (!shellHit) return null; /* keep every old shell: offline first */
     return caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) {
+      var olds = keys.filter(function (k) {
         return /^holy-quran-v\d+$/.test(k) && k !== CACHE;
-      }).map(function (k) { return caches.delete(k); }));
+      });
+      /* v67: كاشات الشيل القديمة قد تحوي موارد محمّلة (خطوط/بيانات
+         من نسخ سابقة) — حذفها قبل ترحيلها كان يعيد التنزيل من
+         الصفر. تُرحَّل العناصر غير الشيل لكاشاتها الصحيحة أولًا،
+         ولا يُحذف الكاش القديم إلا بعد نجاح الترحيل كله؛ أي عنصر
+         معتم/فاشل يُبقي الكاش كما هو فلا يضيع مورد صالح. */
+      return Promise.all(olds.map(function (k) {
+        return caches.open(k).then(function (c) {
+          return c.keys().then(function (reqs) {
+            var keepCache = false;
+            return Promise.all(reqs.map(function (r) {
+              var p;
+              try { p = new URL(r.url).pathname; } catch (e) { p = ""; }
+              if (p.slice(-1) === "/" ||
+                  /\/(index\.html|emblem\.png|manifest\.webmanifest|icon-\d+\.png)$/.test(p))
+                return null; /* shell asset: superseded by current shell */
+              return c.match(r.url).then(function (res) {
+                if (!res || res.type === "opaque") { keepCache = true; return null; }
+                return caches.open(cacheNameForUrl(r.url)).then(function (dst) {
+                  return dst.match(r.url).then(function (have) {
+                    if (have && have.type !== "opaque") return null;
+                    return dst.put(r.url, res.clone ? res.clone() : res);
+                  });
+                });
+              }).catch(function () { keepCache = true; });
+            })).then(function () {
+              if (!keepCache) return caches.delete(k);
+              return null;
+            });
+          });
+        }).catch(function () { return null; });
+      }));
     });
   }).catch(function () { return null; })
     .then(function () { return self.clients.claim(); }));
@@ -256,8 +287,37 @@ self.addEventListener('backgroundfetchfail', function (e) {
 self.addEventListener('backgroundfetchabort', function (e) {
   e.waitUntil(storeBackgroundFetch(e).catch(function () {}));
 });
+function normalizeCacheUrl(u) {
+  try {
+    var url = new URL(u, self.location.href);
+    var path = url.pathname;
+    if (url.origin === self.location.origin) {
+      if (path.slice(-1) === '/') path += 'index.html';
+      if (/\/(index\.html|emblem\.png|manifest\.webmanifest|icon-\d+\.png)$/.test(path))
+        return url.origin + path;
+    }
+    var params = [];
+    url.searchParams.forEach(function (v, k) { params.push(k + '=' + v); });
+    params.sort();
+    return url.origin + decodeURIComponent(path) + (params.length ? '?' + params.join('&') : '');
+  } catch (e) { return String(u); }
+}
 function processDownloadQueue(limit) {
   var queueUrl = new URL('./download-queue.json', self.location.href).href;
+  /* v67: لا معالجة أثناء دفعة Background Fetch جارية — عناصرها لم
+     تصل الكاش بعد فتبدو ناقصة ومعالجتها تعيد تنزيلها. */
+  var bfActive = (self.registration && self.registration.backgroundFetch &&
+                  self.registration.backgroundFetch.getIds)
+    ? self.registration.backgroundFetch.getIds()
+        .then(function (ids) { return ids.indexOf('holyquran-resources') !== -1; })
+        .catch(function () { return false; })
+    : Promise.resolve(false);
+  return bfActive.then(function (active) {
+    if (active) return null;
+    return processDownloadQueueInner(limit, queueUrl);
+  });
+}
+function processDownloadQueueInner(limit, queueUrl) {
   return caches.open('holy-quran-meta').then(function (meta) {
     return meta.match(queueUrl).then(function (hit) {
       if (!hit) return null;
@@ -265,24 +325,39 @@ function processDownloadQueue(limit) {
         if (!Array.isArray(queue) || !queue.length) return null;
         var batch = queue.slice(0, limit || 300);
         var rest = queue.slice(batch.length);
-        var idx = 0, failed = [];
-        function worker() {
-          if (idx >= batch.length) return Promise.resolve();
-          var item = batch[idx++];
-          return caches.match(item.url).then(function (have) {
-            if (have) return null;
+        /* v67: مسح كل الكاشات بروابط مطبّعة قبل أي جلب — عنصر محفوظ
+           في كاش قديم أو بصيغة رابط مختلفة لا يُعاد تنزيله أبدًا،
+           والقائمة القديمة (stale) لا تفرض إعادة ما نزل. */
+        return caches.keys().then(function (names) {
+          return Promise.all(names.filter(function (n) { return n !== 'holy-quran-meta'; })
+            .map(function (n) {
+              return caches.open(n).then(function (c) { return c.keys(); })
+                .then(function (reqs) { return reqs.map(function (r) { return normalizeCacheUrl(r.url); }); })
+                .catch(function () { return []; });
+            }));
+        }).then(function (lists) {
+          var haveSet = {};
+          lists.forEach(function (l) { l.forEach(function (k) { haveSet[k] = 1; }); });
+          var idx = 0, failed = [];
+          function worker() {
+            if (idx >= batch.length) return Promise.resolve();
+            var item = batch[idx++];
+            if (haveSet[normalizeCacheUrl(item.url)]) return worker();
+            return caches.match(item.url).then(function (have) {
+              if (have) return null;
             return fetch(item.fetchUrl || item.url, { mode: 'cors' }).then(function (res) {
               if (!res || !res.ok || res.type === 'opaque') throw new Error('http');
               return caches.open(item.cache || cacheNameForUrl(item.url)).then(function (c) {
                 return c.put(item.url, res);
               });
             });
-          }).catch(function () { failed.push(item); }).then(worker);
-        }
-        return Promise.all([worker(), worker(), worker()]).then(function () {
-          var remaining = failed.concat(rest);
-          return meta.put(queueUrl, new Response(JSON.stringify(remaining),
-            { headers: { 'Content-Type': 'application/json' } }));
+            }).catch(function () { failed.push(item); }).then(worker);
+          }
+          return Promise.all([worker(), worker(), worker()]).then(function () {
+            var remaining = failed.concat(rest);
+            return meta.put(queueUrl, new Response(JSON.stringify(remaining),
+              { headers: { 'Content-Type': 'application/json' } }));
+          });
         });
       });
     });

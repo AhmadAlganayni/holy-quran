@@ -4562,11 +4562,21 @@ body.mushaf-full .mushaf-fab { display: none; }
             }).catch(function () { return []; });
           }));
         }).then(function (lists) {
+          /* v67: تفضيل نسخة كاش الموارد الصحيح على نسخ الشيل/المجهول،
+             واستبعاد كاش الميتا — فلا تُرحَّل نسخة معتمة/قديمة فوق
+             نسخة سليمة ولا يُحسب عنصر موجودًا من قائمة الانتظار. */
+          var rank = function (name) {
+            if (name === OFFLINE_CACHES.fonts || name === OFFLINE_CACHES.data ||
+                name === OFFLINE_CACHES.audio || name === OFFLINE_CACHES.shell) return 3;
+            if (/^holy-quran-v\d+$/.test(name)) return 1;
+            return 2;
+          };
           var all = {};
           lists.forEach(function (list) {
             list.forEach(function (e) {
+              if (e.cache === "holy-quran-meta") return;
               var k = normalizeCacheUrl(e.url);
-              if (!all[k] || e.cache.indexOf("holy-quran-v") !== 0) all[k] = e;
+              if (!all[k] || rank(e.cache) > rank(all[k].cache)) all[k] = e;
             });
           });
           return all;
@@ -4662,38 +4672,59 @@ body.mushaf-full .mushaf-fab { display: none; }
         }).catch(function () {});
       }
       var bgFetchTimer = null;
+      function watchBackgroundFetch(bgReg) {
+        offlineState.background = true;
+        if (bgReg && bgReg.addEventListener) bgReg.addEventListener("progress", function () { refreshOfflineCounts(); });
+        if (bgFetchTimer) clearInterval(bgFetchTimer);
+        bgFetchTimer = setInterval(function () {
+          if (document.visibilityState !== "visible") return;
+          refreshOfflineCounts().then(function () {
+            if (offlineState.complete) {
+              clearInterval(bgFetchTimer); bgFetchTimer = null;
+              offlineState.running = false; offlineState.background = false;
+              saveDownloadQueue([]); /* لا قائمة قديمة تُعيد ما نزل */
+              releaseWakeLock(); refreshOfflineBox();
+            } else if (bgReg && bgReg.result === "success") {
+              clearInterval(bgFetchTimer); bgFetchTimer = null;
+              offlineState.running = false; offlineState.background = false;
+              if (!offlineState.paused) startResourceDownload(false); /* الدفعة التالية */
+            } else if (bgReg && (bgReg.result === "failure" || bgReg.result === "abort")) {
+              /* v67: فشل الدفعة كان يترك running عالقًا فلا يستأنف
+                 شيء حتى إعادة الفتح. الآن: قائمة الصفحة تكمل الناقص
+                 فقط (المحفوظ لا يُعاد) بدل تكرار دفعة نظامية فاشلة. */
+              clearInterval(bgFetchTimer); bgFetchTimer = null;
+              offlineState.running = false; offlineState.background = false;
+              offlineState.bfFailed = true;
+              if (!offlineState.paused) startResourceDownload(false);
+            }
+          });
+        }, 5000);
+      }
       function tryBackgroundFetch(missing) {
-        if (!("serviceWorker" in navigator) || !missing.length) return Promise.resolve(false);
+        if (!("serviceWorker" in navigator) || !missing.length || offlineState.bfFailed) return Promise.resolve(false);
         return navigator.serviceWorker.ready.then(function (reg) {
           if (!reg.backgroundFetch || !reg.backgroundFetch.fetch) return false;
-          var batch = missing.slice(0, 400);
+          /* v67: دفعة نظامية جارية أصلًا (من فتح سابق/قبل الخروج):
+             عناصرها لم تصل الكاش بعد فتبدو «ناقصة»، وإنشاء دفعة أو
+             قائمة صفحة فوقها يعيد تنزيلها. نلتحق بها فقط. */
+          var existing = reg.backgroundFetch.get
+            ? reg.backgroundFetch.get("holyquran-resources").catch(function () { return null; })
+            : Promise.resolve(null);
+          return existing.then(function (bgReg) {
+            if (bgReg && !bgReg.result) { watchBackgroundFetch(bgReg); return true; }
+            var batch = missing.slice(0, 400);
           var requests = batch.map(function (it) {
             return new Request(it.fetchUrl || it.url, { mode: "cors" });
           });
-          return reg.backgroundFetch.fetch("holyquran-resources", requests, {
-            title: lang === "ar" ? "تنزيل موارد القرآن الكريم" : "Downloading Quran resources",
-            icons: [{ src: new URL("./icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }],
-            downloadTotal: batch.length * 60000
-          }).then(function (bgReg) {
-            offlineState.background = true;
-            if (bgReg && bgReg.addEventListener) bgReg.addEventListener("progress", function () { refreshOfflineCounts(); });
-            if (bgFetchTimer) clearInterval(bgFetchTimer);
-            bgFetchTimer = setInterval(function () {
-              if (document.visibilityState !== "visible") return;
-              refreshOfflineCounts().then(function () {
-                if (offlineState.complete) {
-                  clearInterval(bgFetchTimer); bgFetchTimer = null;
-                  offlineState.running = false; offlineState.background = false;
-                  releaseWakeLock(); refreshOfflineBox();
-                } else if (bgReg && bgReg.result === "success") {
-                  clearInterval(bgFetchTimer); bgFetchTimer = null;
-                  offlineState.running = false; offlineState.background = false;
-                  startResourceDownload(false); /* الدفعة التالية */
-                }
-              });
-            }, 5000);
-            return true;
-          }).catch(function () { return false; });
+            return reg.backgroundFetch.fetch("holyquran-resources", requests, {
+              title: lang === "ar" ? "تنزيل موارد القرآن الكريم" : "Downloading Quran resources",
+              icons: [{ src: new URL("./icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }],
+              downloadTotal: batch.length * 60000
+            }).then(function (bgReg2) {
+              watchBackgroundFetch(bgReg2);
+              return true;
+            }).catch(function () { return false; });
+          });
         }).catch(function () { return false; });
       }
       function startResourceDownload(manual) {
@@ -4705,6 +4736,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         if (!manual && offlineState.paused) { refreshOfflineBox(); return Promise.resolve(false); }
         if (manual) {
           setDownloadPaused(false);
+          offlineState.bfFailed = false; /* محاولة يدوية جديدة: جرّب النظامي مجددًا */
           try {
             if (window.Notification && Notification.permission === "default")
               Notification.requestPermission().catch(function () {});
@@ -4720,8 +4752,12 @@ body.mushaf-full .mushaf-fab { display: none; }
         refreshOfflineBox(); requestWakeLock(); registerBackgroundSync();
         return cachedUrlSets().then(function (have) {
           var missing = items.filter(function (it) { return !have[normalizeCacheUrl(it.url)]; });
-          return saveDownloadQueue(missing).then(function () {
-            return tryBackgroundFetch(missing);
+          /* v67: قائمة المزامنة لما بعد دفعة الخلفية فقط، فلا تعالج
+             المزامنة عناصر الدفعة الجارية نفسها وتعيد تنزيلها؛
+             وعامل الخدمة يتخطى أي عنصر محفوظ أصلًا قبل الجلب. */
+          return tryBackgroundFetch(missing).then(function (bgStarted) {
+            return saveDownloadQueue(bgStarted ? missing.slice(400) : missing)
+              .then(function () { return bgStarted; });
           });
         }).then(function (bgStarted) {
           if (bgStarted) return "background";
@@ -4743,6 +4779,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           if (offlineState.background) return offlineState.complete;
           offlineState.running = false; releaseWakeLock();
           offlineState.complete = offlineState.failed === 0;
+          if (offlineState.complete) saveDownloadQueue([]);
           try { lsSet("holyquran-offline-complete", offlineState.complete ? "1" : "0"); } catch (e) {}
           refreshOfflineBox();
           return offlineState.complete;
@@ -4777,8 +4814,12 @@ body.mushaf-full .mushaf-fab { display: none; }
         setTimeout(function () {
           auditStorage().then(function () {
             var conn = navigator.connection;
-            if ((storageState.opaque || storageState.dupes) && navigator.onLine !== false &&
-                !(conn && conn.saveData)) cleanupStorage(false);
+            /* v67: لا تنظيف تلقائي أثناء تنزيل ناقص/جارٍ — استبدال
+               العناصر المضخّمة ينافس التنزيل نفسه فيبدو وكأن الموارد
+               تُعاد من الأول. التدقيق للعرض فقط، والتنظيف بعد الاكتمال
+               أو يدويًا من التخصيص. */
+            if (offlineState.complete && (storageState.opaque || storageState.dupes) &&
+                navigator.onLine !== false && !(conn && conn.saveData)) cleanupStorage(false);
           });
         }, 9000);
       }
@@ -4884,13 +4925,14 @@ body.mushaf-full .mushaf-fab { display: none; }
                     var cl = res && res.headers && res.headers.get && res.headers.get("content-length");
                     if (cl) bytes = parseInt(cl, 10) || 0;
                   } catch (e) {}
-                  var entry = { cache: name, url: r.url, opaque: opaque, bytes: bytes };
+                  var entry = { cache: name, url: r.url, opaque: opaque, bytes: bytes,
+                                ok: !!(res && res.ok) };
                   if (!opaque && !bytes && res && res.clone) {
                     return res.clone().blob().then(function (b) { entry.bytes = b.size; return entry; })
                       .catch(function () { return entry; });
                   }
                   return entry;
-                }).catch(function () { return { cache: name, url: r.url, opaque: false, bytes: 0 }; });
+                }).catch(function () { return { cache: name, url: r.url, opaque: false, bytes: 0, ok: false }; });
                   })).then(function (entries2) { out = out.concat(entries2); return step(); });
                 }
                 return step();
@@ -4960,10 +5002,12 @@ body.mushaf-full .mushaf-fab { display: none; }
               else if (!mirror && (audioCounts[am[1]] || 0) >= 6236) { /* قارئ كامل بلا مرآة: يُترك */ }
               else if (online) tasks.push(function () { return delEntry(e); }); /* صوت جزئي/شارد معتم */
             }
-            else if (/fonts\.(googleapis|gstatic)\.com/.test(e.url)) {
-              if (online) tasks.push(function () { return replaceEntry(e, e.url, e.url, e.cache); });
+            else if (online) {
+              /* v67: مجهول معتم قد يكون موردًا بصيغة رابط مختلفة —
+                 يُستبدل بنسخة CORS في مكانه ولا يُحذف أبدًا؛ إن فشل
+                 الجلب بقي كما هو ويعمل أوفلاين. */
+              tasks.push(function () { return replaceEntry(e, e.url, e.url, e.cache); });
             }
-            else if (online) tasks.push(function () { return delEntry(e); }); /* كاش مجهول معتم: قابل لإعادة الجلب */
           });
           /* ٢) النسخ المكررة عبر الكاشات: إبقاء نسخة الكاش الصحيح غير المعتمة */
           Object.keys(audit.byNorm).forEach(function (k) {
@@ -4971,8 +5015,11 @@ body.mushaf-full .mushaf-fab { display: none; }
             if (list.length < 2) return;
             if (isShellAssetUrl(list[0].url)) return; /* v61: الشيل لا يُحذف أبدًا */
             var item = resMap[k];
-            var keep = list.filter(function (e) { return !e.opaque && (!item || e.cache === item.cache); })[0] ||
-                       list.filter(function (e) { return !e.opaque; })[0] || list[0];
+            var keep = list.filter(function (e) { return !e.opaque && e.ok && e.bytes > 0 && (!item || e.cache === item.cache); })[0] ||
+                       list.filter(function (e) { return !e.opaque && e.ok && e.bytes > 0; })[0] || null;
+            /* v67: لا حذف مكرر إلا ونسخة باقية سليمة مؤكدة (ok وحجم
+               فعلي) — نسخة خطأ/فارغة لا تبرر حذف نسخة صالحة. */
+            if (!keep) return;
             list.forEach(function (e) {
               if (e !== keep && !e.opaque) tasks.push(function () { return delEntry(e); });
             });
