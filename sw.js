@@ -15,7 +15,7 @@
    failed icon cannot kill the whole install), old shell caches are
    deleted only after the new shell is verified present, and every
    fetch handler always resolves to a real Response — never undefined. */
-var CACHE = 'holy-quran-v64';
+var CACHE = 'holy-quran-v65';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';

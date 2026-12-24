@@ -713,21 +713,33 @@
       }
 
       /* ---------- بطاقة تثبيت التطبيق (الصفحة الرئيسية فقط) ---------- */
-      .install-card { display: flex; align-items: center; gap: 0.8rem; background: #013c2d; border: 1px solid #d4c491; outline: 1px solid rgba(212, 196, 145, 0.55); outline-offset: 3px; border-radius: 1.25rem; padding: 0.85rem 1rem; margin-top: 1rem; color: #f3ead0; }
+      /* v65: بطاقة التثبيت — صف أيقونة+نص+إغلاق، ثم صف أزرار كامل العرض؛
+         قبلها كانت الأزرار في نفس صف النص فانضغط النص كلمةً في كل سطر */
+      .install-card { background: #013c2d; border: 1px solid #d4c491; outline: 1px solid rgba(212, 196, 145, 0.55); outline-offset: 3px; border-radius: 1.25rem; padding: 0.9rem 1rem 1rem; margin-top: 1rem; color: #f3ead0; box-sizing: border-box; }
+      .install-head { display: flex; align-items: flex-start; gap: 0.8rem; }
       .install-icon { width: 3rem; height: 3rem; border-radius: 0.8rem; flex-shrink: 0; }
-      .install-text { flex: 1; min-width: 0; }
-      .install-title { margin: 0; font-size: 1.15rem; line-height: 1.9; color: #dec491; }
-      .install-sub { margin: 0.1rem 0 0; font-size: 0.85rem; line-height: 1.9; color: #e8e0c8; }
-      .install-btn { flex-shrink: 0; border: 0; border-radius: 999px; background: #dec491; color: #013c2d; font-family: inherit; font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1.2rem; min-height: 2.75rem; cursor: pointer; }
-      .install-close { flex-shrink: 0; border: 0; background: none; color: #dec491; font-size: 1.35rem; line-height: 1; width: 2.25rem; height: 2.75rem; cursor: pointer; padding: 0; }
+      .install-text { flex: 1 1 auto; min-width: 0; }
+      .install-title { margin: 0; font-size: 1.15rem; line-height: 1.6; color: #dec491; overflow-wrap: break-word; }
+      .install-sub { margin: 0.15rem 0 0; font-size: 0.88rem; line-height: 1.7; color: #e8e0c8; overflow-wrap: break-word; }
+      .install-actions { display: flex; gap: 0.55rem; margin-top: 0.85rem; }
+      .install-actions .install-btn { flex: 1.25 1 0; }
+      .install-actions .install-guide-btn { flex: 1 1 0; }
+      .install-btn { border: 0; border-radius: 999px; background: #dec491; color: #013c2d; font-family: inherit; font-weight: 700; font-size: 0.9rem; padding: 0.55rem 1rem; min-height: 2.9rem; cursor: pointer; white-space: normal; }
+      .install-close { flex-shrink: 0; border: 0; background: none; color: #dec491; font-size: 1.35rem; line-height: 1; width: 2.25rem; height: 2.25rem; min-height: 2.25rem; cursor: pointer; padding: 0; margin-inline-start: auto; }
+      /* كروت مشابهة: صفوف أزرار كروت الرئيسية/النسخة الاحتياطية تلتف ولا تنضغط */
+      .marks-card .reset-row { margin-top: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .marks-card .reset-row .segbtn { flex: 1 1 auto; justify-content: center; min-height: 2.6rem; }
+      .settings .reset-row .set-note { flex: 1 1 100%; }
+      .settings .reset-row .install-direct-btn, .settings .reset-row [data-install-guide] { flex: 1 1 auto; justify-content: center; }
       @media (max-width: 480px) {
-        .install-icon { width: 2.6rem; height: 2.6rem; }
-        .install-title { font-size: 1.05rem; }
+        .install-icon { width: 2.7rem; height: 2.7rem; }
+        .install-title { font-size: 1.08rem; }
+        .install-card { padding: 0.85rem 0.9rem 0.95rem; }
       }
     
       .install-direct-btn { border: 0; background: #dec491; color: #013c2d; border-radius: 999px; font-family: inherit; font-weight: 800; font-size: .95rem; padding: .55rem 1.3rem; min-height: 2.9rem; cursor: pointer; }
       .install-direct-btn:disabled { opacity: .55; cursor: default; }
-      .install-guide-btn { flex-shrink: 0; border: 1px solid #dec491; background: transparent; color: #dec491; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1rem; min-height: 2.75rem; cursor: pointer; }
+      .install-guide-btn { border: 1px solid #dec491; background: transparent; color: #dec491; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1rem; min-height: 2.75rem; cursor: pointer; }
       .install-guide { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.62); display: flex; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; }
       .install-guide-card { background: #013c2d; color: #f3ead0; border: 1px solid #d4c491; border-radius: 1.4rem; max-width: 30rem; width: 100%; max-height: 88dvh; overflow-y: auto; padding: 1.1rem 1.2rem 1.25rem; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
       .install-guide-card h2 { margin: 0 0 .4rem; color: #dec491; font-size: 1.25rem; line-height: 1.8; }
@@ -742,6 +754,7 @@
       .install-mock-item { padding: .45rem .7rem; border-radius: .55rem; font-weight: 700; }
       .install-mock-item.first { background: #f2c94c; outline: 2px solid #a07d24; }
       .install-guide-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
+      .install-guide-actions .install-btn, .install-guide-actions .install-guide-btn { flex: 1 1 auto; justify-content: center; }
       .offline-bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin: 0.4rem 0; }
       .offline-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
       .surah-play-fab { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 1rem; z-index: 54; width: 48px; height: 48px; min-height: 48px; border-radius: 999px; border: 1px solid rgba(212,175,90,.55); background: var(--accent); color: var(--on-accent, #fff); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.35); opacity: 0.94; }
@@ -749,8 +762,11 @@
       .surah-play-fab.on { background: var(--gold); color: #171713; }
 body.mushaf-full .mushaf-fab { display: none; }
 #surahView, #indexView { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
-      body.mushaf-full .surah-play-fab { bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px)); z-index: 56; }
-      body.mushaf-full.mushaf-panel-open .surah-play-fab { bottom: calc(15.5rem + env(safe-area-inset-bottom, 0px)); }
+      /* v65: زر التشغيل في المصحف على خط حبة الحزب السفلية نفسه (منطقة محجوزة
+         أسفل الصفحة) في الجهة المقابلة — لا يغطي آخر سطر ولا علامة آية أبدًا؛
+         كان مرتفعًا 4.35rem فوق آخر سطر. وعند فتح اللوحة يبقى مكانه تحتها. */
+      body.mushaf-full .surah-play-fab { bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 0.6rem; width: 44px; height: 44px; min-height: 44px; z-index: 56; }
+      body.mushaf-full.mushaf-panel-open .surah-play-fab { bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px)); }
       .offline-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 200; max-width: min(92vw, 30rem); background: #1c1a14; color: #f3ead0; border: 1px solid rgba(212,175,55,.55); border-radius: 1rem; padding: 0.8rem 1rem; font-size: 0.95rem; line-height: 1.6; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
     </style>
   </head>
@@ -776,14 +792,18 @@ body.mushaf-full .mushaf-fab { display: none; }
       </header>
 
       <section class="install-card hidden" id="installCard" aria-label="Install the app / تثبيت التطبيق">
-        <img class="install-icon" src="./icon-192.png" alt="" aria-hidden="true">
-        <div class="install-text">
-          <p class="install-title font-quran" id="installTitle"></p>
-          <p class="install-sub" id="installSub"></p>
+        <div class="install-head">
+          <img class="install-icon" src="./icon-192.png" alt="" aria-hidden="true">
+          <div class="install-text">
+            <p class="install-title font-quran" id="installTitle"></p>
+            <p class="install-sub" id="installSub"></p>
+          </div>
+          <button type="button" class="install-close" id="installClose" aria-label="Dismiss">×</button>
         </div>
-        <button type="button" class="install-guide-btn" id="installGuideBtn"></button>
-        <button type="button" class="install-btn hidden" id="installBtn"></button>
-        <button type="button" class="install-close" id="installClose" aria-label="Dismiss">×</button>
+        <div class="install-actions">
+          <button type="button" class="install-btn hidden" id="installBtn"></button>
+          <button type="button" class="install-guide-btn" id="installGuideBtn"></button>
+        </div>
       </section>
 
       <section class="settings hidden" id="settingsPanel" aria-label="Customization"></section>
