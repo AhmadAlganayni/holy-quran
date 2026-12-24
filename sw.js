@@ -15,7 +15,7 @@
    failed icon cannot kill the whole install), old shell caches are
    deleted only after the new shell is verified present, and every
    fetch handler always resolves to a real Response — never undefined. */
-var CACHE = 'holy-quran-v65';
+var CACHE = 'holy-quran-v66';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -206,4 +206,91 @@ self.addEventListener('fetch', function (e) {
   }).catch(function () {
     return new Response('', { status: 504, statusText: 'Offline' });
   }));
+});
+
+/* v66: Background Fetch + Background/Periodic Sync.
+   Android freezes/kills the app page in the background, so the page
+   download queue stops. Background Fetch is the legitimate system
+   download (notification progress, continues with the app closed
+   where Chrome supports it); its results are moved into the right
+   resource caches here. Sync/periodic-sync process the queue the
+   page saved, in bounded batches, whenever the system wakes us. */
+function cacheNameForUrl(u) {
+  try {
+    var url = new URL(u);
+    if ((url.hostname === 'verses.quran.foundation' && url.pathname.indexOf('/fonts/') !== -1) ||
+        url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com')
+      return FONT_CACHE;
+    if (url.hostname === 'cdn.islamic.network') return AUDIO_CACHE;
+    if (url.origin === self.location.origin) return RES_CACHE;
+    return DATA_CACHE;
+  } catch (e) { return DATA_CACHE; }
+}
+function storeBackgroundFetch(event) {
+  return event.registration.matchAll().then(function (records) {
+    return Promise.all(records.map(function (record) {
+      return record.responseReady.then(function (response) {
+        if (!response || !response.ok || response.type === 'opaque') return null;
+        var url = record.request.url;
+        return caches.open(cacheNameForUrl(url)).then(function (c) {
+          return c.put(url, response.clone ? response.clone() : response);
+        });
+      }).catch(function () { return null; });
+    }));
+  });
+}
+self.addEventListener('backgroundfetchsuccess', function (e) {
+  e.waitUntil(storeBackgroundFetch(e).then(function () {
+    if (self.registration.showNotification) {
+      return self.registration.showNotification('القرآن الكريم', {
+        body: 'اكتمل تنزيل دفعة من موارد المصحف دون إنترنت.',
+        icon: './icon-192.png', tag: 'holyquran-resources'
+      }).catch(function () {});
+    }
+  }).catch(function () {}));
+});
+self.addEventListener('backgroundfetchfail', function (e) {
+  /* Keep whatever arrived; the page/periodic sync resumes the rest. */
+  e.waitUntil(storeBackgroundFetch(e).catch(function () {}));
+});
+self.addEventListener('backgroundfetchabort', function (e) {
+  e.waitUntil(storeBackgroundFetch(e).catch(function () {}));
+});
+function processDownloadQueue(limit) {
+  var queueUrl = new URL('./download-queue.json', self.location.href).href;
+  return caches.open('holy-quran-meta').then(function (meta) {
+    return meta.match(queueUrl).then(function (hit) {
+      if (!hit) return null;
+      return hit.json().then(function (queue) {
+        if (!Array.isArray(queue) || !queue.length) return null;
+        var batch = queue.slice(0, limit || 300);
+        var rest = queue.slice(batch.length);
+        var idx = 0, failed = [];
+        function worker() {
+          if (idx >= batch.length) return Promise.resolve();
+          var item = batch[idx++];
+          return caches.match(item.url).then(function (have) {
+            if (have) return null;
+            return fetch(item.fetchUrl || item.url, { mode: 'cors' }).then(function (res) {
+              if (!res || !res.ok || res.type === 'opaque') throw new Error('http');
+              return caches.open(item.cache || cacheNameForUrl(item.url)).then(function (c) {
+                return c.put(item.url, res);
+              });
+            });
+          }).catch(function () { failed.push(item); }).then(worker);
+        }
+        return Promise.all([worker(), worker(), worker()]).then(function () {
+          var remaining = failed.concat(rest);
+          return meta.put(queueUrl, new Response(JSON.stringify(remaining),
+            { headers: { 'Content-Type': 'application/json' } }));
+        });
+      });
+    });
+  }).catch(function () { return null; });
+}
+self.addEventListener('sync', function (e) {
+  if (e.tag === 'holyquran-resources') e.waitUntil(processDownloadQueue(300));
+});
+self.addEventListener('periodicsync', function (e) {
+  if (e.tag === 'holyquran-resources') e.waitUntil(processDownloadQueue(300));
 });

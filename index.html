@@ -324,9 +324,15 @@
       /* لوحة التخصيص داخل السورة: عائمة ثابتة تحت الشريط العلوي دائمًا،
          لا في تدفق الصفحة أعلى موضع التمرير (كانت تفتح فوق الشاشة فتبدو
          الأيقونة ميتة عند التمرير لأسفل السورة) */
-      #settingsPanel:not(.hidden), #settingsPanel2:not(.hidden) { position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; margin-top: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+      /* v66: لوحة التخصيص — ارتفاع محدود بتمرير داخلي، عرض مركزي،
+         وستارة تعتيم خلفها فلا يظهر عنوان البطل مقصوصًا خلف حافتها،
+         والاختصار الطافي وزر التشغيل مخفيان وهي مفتوحة فلا يغطيان شيئًا */
+      body.settings-open::before { content: ""; position: fixed; inset: 0; z-index: 85; background: rgba(6, 12, 8, 0.58); }
+      body.settings-open .mushaf-fab, body.settings-open .surah-play-fab { display: none; }
+      #settingsPanel:not(.hidden), #settingsPanel2:not(.hidden) { position: fixed; inset-inline: 0; width: min(34rem, calc(100vw - 1.2rem)); margin-inline: auto; top: calc(4.6rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: min(76dvh, calc(100dvh - 5.6rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin-top: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
       body.mushaf-full #settingsPanel2 { display: none; }
-      body.mushaf-full #settingsPanel2:not(.hidden) { display: block; position: fixed; inset-inline: 0.6rem; top: calc(4.2rem + env(safe-area-inset-top, 0px)); z-index: 90; max-height: 78dvh; overflow-y: auto; background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.45); border-radius: 1.2rem; }
+      body.mushaf-full #settingsPanel2:not(.hidden) { display: block; background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.45); border-radius: 1.2rem; }
+      body.mushaf-full #settingsPanel2 h2 { background: #171713; }
       .mushaf-chrome, .mushaf-topwidgets { display: none; }
       body.mushaf-full .mushaf-chrome { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 55; align-items: center; gap: 0.45rem; padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0.6rem 0.3rem; background: linear-gradient(#000 78%, transparent); }
       .mc-pill { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 40px; padding: 0.25rem 0.75rem; border-radius: 999px; background: #1c1a12; color: #e8c766; border: 1px solid rgba(212,175,90,.35); font: inherit; font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
@@ -655,7 +661,7 @@
       .vocab-hint p { margin: 0; line-height: 1.95; font-size: 0.92rem; }
       .vocab-hint p + p { margin-top: 0.3rem; }
       .sheet-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(10, 14, 10, 0.55); display: flex; align-items: flex-end; justify-content: center; }
-      .sheet-panel { background: var(--surface); color: var(--text); width: 100%; max-width: 34rem; max-height: 82vh; overflow-y: auto; border-radius: 1.5rem 1.5rem 0 0; padding: 1.25rem 1.25rem max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); box-shadow: 0 -8px 32px rgba(0,0,0,0.28); }
+      .sheet-panel { background: var(--surface); color: var(--text); width: 100%; max-width: 34rem; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 1.5rem 1.5rem 0 0; padding: 1.25rem 1.25rem max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); box-shadow: 0 -8px 32px rgba(0,0,0,0.28); }
       @media (min-width: 640px) { .sheet-overlay { align-items: center; padding: 1rem; } .sheet-panel { border-radius: 1.5rem; } }
       .sheet-panel .sh-word { font-size: 2rem; line-height: 1.7; text-align: center; color: var(--accent-ink); margin: 0; }
       .sheet-panel .sh-kicker { text-align: center; font-size: 0.78rem; font-weight: 700; color: var(--gold); margin: 0 0 0.25rem; }
@@ -678,23 +684,25 @@
       .share-note { font-size: 0.85rem; color: var(--dim); text-align: center; margin: 0.7rem 0 0; line-height: 1.7; }
       /* ---------- لوحة التخصيص ---------- */
       .settings { background: var(--surface); border: 1px solid var(--border); border-radius: 1.5rem; padding: 1.1rem 1.25rem 1.25rem; margin-top: 1rem; }
-      .settings h2 { margin: 0; font-size: 1.05rem; color: var(--accent-ink); display: flex; align-items: center; gap: 0.5rem; }
+      .settings h2 { margin: 0; font-size: 1.05rem; color: var(--accent-ink); display: flex; align-items: center; gap: 0.5rem; position: sticky; top: -1.1rem; z-index: 2; background: var(--surface); padding: 0.75rem 0 0.55rem; }
       .set-group { margin-top: 1rem; }
       .set-group > .set-lbl { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.45rem; }
       .set-group .set-note { font-size: 0.78rem; color: var(--dim); line-height: 1.7; margin: 0.35rem 0 0; }
-      .swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; justify-items: center; }
       .swatch { width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 2px solid transparent; padding: 0.2rem; background: none; min-height: 2.5rem; }
       .swatch .dot { display: block; width: 100%; height: 100%; border-radius: 999px; }
       .swatch[aria-pressed="true"] { border-color: var(--text); }
-      .segrow { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-      .segbtn { border-radius: 999px; padding: 0.4rem 0.85rem; font-size: 0.875rem; font-weight: 500; background: var(--surface-alt); color: var(--dim); border: 1px solid var(--border); min-height: 2.25rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+      /* v66: صفوف خيارات شبكية متوازنة — لا زر وحيدًا في صف ثانٍ
+         (كان «ليلي» وحده)؛ الأعمدة تتساوى وتتوزع بتماثل */
+      .segrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.4rem; }
+      .segbtn { border-radius: 999px; padding: 0.4rem 0.85rem; font-size: 0.875rem; font-weight: 500; background: var(--surface-alt); color: var(--dim); border: 1px solid var(--border); min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 0.35rem; }
       .segbtn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
       .segbtn .cdot { width: 1rem; height: 1rem; border-radius: 999px; border: 1px solid var(--border); display: inline-block; }
       input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2.25rem; }
       .range-row { display: flex; align-items: center; gap: 0.75rem; }
       .range-row output { font-weight: 700; min-width: 3rem; text-align: center; color: var(--accent-ink); }
       .preview-ayah { border-radius: 1rem; background: var(--surface-alt); padding: 0.8rem 1rem; text-align: center; margin-top: 0.5rem; }
-      .settings .reset-row { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .settings .reset-row { margin-top: 1.1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; }
 
       /* ---------- شريط التظليل العائم ---------- */
       .hl-bar { position: fixed; z-index: 60; display: flex; gap: 0.3rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.45rem; box-shadow: 0 6px 24px rgba(0,0,0,0.22); max-width: calc(100vw - 1rem); flex-wrap: wrap; justify-content: center; }
@@ -729,7 +737,7 @@
       /* كروت مشابهة: صفوف أزرار كروت الرئيسية/النسخة الاحتياطية تلتف ولا تنضغط */
       .marks-card .reset-row { margin-top: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
       .marks-card .reset-row .segbtn { flex: 1 1 auto; justify-content: center; min-height: 2.6rem; }
-      .settings .reset-row .set-note { flex: 1 1 100%; }
+      .settings .reset-row .set-note { grid-column: 1 / -1; }
       .settings .reset-row .install-direct-btn, .settings .reset-row [data-install-guide] { flex: 1 1 auto; justify-content: center; }
       @media (max-width: 480px) {
         .install-icon { width: 2.7rem; height: 2.7rem; }
@@ -741,7 +749,7 @@
       .install-direct-btn:disabled { opacity: .55; cursor: default; }
       .install-guide-btn { border: 1px solid #dec491; background: transparent; color: #dec491; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1rem; min-height: 2.75rem; cursor: pointer; }
       .install-guide { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.62); display: flex; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; }
-      .install-guide-card { background: #013c2d; color: #f3ead0; border: 1px solid #d4c491; border-radius: 1.4rem; max-width: 30rem; width: 100%; max-height: 88dvh; overflow-y: auto; padding: 1.1rem 1.2rem 1.25rem; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+      .install-guide-card { background: #013c2d; color: #f3ead0; border: 1px solid #d4c491; border-radius: 1.4rem; max-width: 30rem; width: 100%; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.2rem 1.25rem; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
       .install-guide-card h2 { margin: 0 0 .4rem; color: #dec491; font-size: 1.25rem; line-height: 1.8; }
       .install-guide-card ol { margin: .6rem 0; padding-inline-start: 1.4rem; line-height: 2; }
       .install-mock { background: #10231c; border: 1px solid rgba(222,196,145,.5); border-radius: 1rem; padding: .65rem .8rem; margin: .7rem 0; }
@@ -1141,6 +1149,8 @@ body.mushaf-full .mushaf-fab { display: none; }
           dlWaiting: "ستنزَّل الموارد تدريجيًا في الخلفية (الصفحات والخطوط والتفسير والمعاني) دون أن تعطّل القراءة.",
           dlProgress: function (d, t, pc) { return "جارٍ تنزيل الموارد في الخلفية… " + pc + "٪ (" + d + " من " + t + ")"; },
           dlPaused: function (d, t, pc) { return "التنزيل متوقف مؤقتًا — " + pc + "٪ (" + d + " من " + t + ")"; },
+          dlBgNote: "التنزيل يكمل والتطبيق مفتوح، ويستخدم تنزيل الخلفية في كروم حيثما يدعمه الجهاز فيظهر تقدمه في الإشعارات. أندرويد قد يوقف صفحات الويب عند الخروج من التطبيق، فإذا توقف التنزيل فسيستأنف تلقائيًا فور عودتك من حيث وقف، دون إعادة ما نزل.",
+          dlBatteryNote: "لأفضل استمرارية: إعدادات الهاتف ← التطبيقات ← القرآن الكريم (أو Chrome) ← البطارية ← اختر «غير مقيد» حتى لا يوقف النظام التنزيل في الخلفية.",
           dlAudio: "تنزيل صوت هذا القارئ", dlAudioDel: "حذف صوت هذا القارئ", dlAudioNote: "الصوتيات لا تُنزَّل تلقائيًا. تنزيل قارئ كامل يقارب ١ جيجابايت؛ نزّله فقط إن أردت الاستماع دون إنترنت.",
           dlAudioProgress: function (d, t, pc) { return "جارٍ تنزيل الصوت… " + pc + "٪ (" + d + " من " + t + ")"; },
           dlAudioReady: "صوت هذا القارئ محفوظ ويعمل دون إنترنت ✓",
@@ -1320,6 +1330,8 @@ body.mushaf-full .mushaf-fab { display: none; }
           dlWaiting: "Resources download gradually in the background (pages, fonts, tafsir, meanings) without blocking reading.",
           dlProgress: function (d, t, pc) { return "Downloading resources in background… " + pc + "% (" + d + " of " + t + ")"; },
           dlPaused: function (d, t, pc) { return "Download paused — " + pc + "% (" + d + " of " + t + ")"; },
+          dlBgNote: "Downloading continues while the app is open, using Chrome Background Fetch where the device supports it, with progress in notifications. Android may stop web pages when you leave the app; if the download pauses it resumes automatically the moment you return, from where it stopped, without re-downloading.",
+          dlBatteryNote: "For best continuity: Phone Settings → Apps → The Holy Quran (or Chrome) → Battery → choose “Unrestricted” so the system does not stop background downloading.",
           dlAudio: "Download this reciter's audio", dlAudioDel: "Delete this reciter's audio", dlAudioNote: "Audio is not auto-downloaded. A full reciter is about 1 GB; download only if you want offline listening.",
           dlAudioProgress: function (d, t, pc) { return "Downloading audio… " + pc + "% (" + d + " of " + t + ")"; },
           dlAudioReady: "This reciter's audio is saved and works offline ✓",
@@ -2812,6 +2824,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         });
       }
       function syncSettingsAria(open, inSurah) {
+        document.body.classList.toggle("settings-open", !!open);
         document.getElementById("settingsBtn").setAttribute("aria-expanded", String(!!open && !inSurah));
         var sb2 = document.getElementById("settingsBtn2");
         if (sb2) sb2.setAttribute("aria-expanded", String(!!open && !!inSurah));
@@ -4324,7 +4337,30 @@ body.mushaf-full .mushaf-fab { display: none; }
          عبر الجلسات من Cache Storage ولا تُمسح مع تحديثات التطبيق.
          الصوتيات مستثناة من التنزيل التلقائي: خيار تنزيل لكل قارئ. */
       var OFFLINE_CACHES = { shell: "holy-quran-resources", fonts: "holy-quran-fonts", data: "holy-quran-data", audio: "holy-quran-audio" };
-      var offlineState = { running: false, paused: false, done: 0, total: 0, failed: 0, complete: false };
+      var offlineState = { running: false, paused: false, done: 0, total: 0, failed: 0, complete: false, background: false };
+      try { offlineState.paused = localStorage.getItem("holyquran-dl-paused") === "1"; } catch (e) {}
+      function setDownloadPaused(v) {
+        offlineState.paused = !!v;
+        try { localStorage.setItem("holyquran-dl-paused", v ? "1" : "0"); } catch (e) {}
+        if (v) releaseWakeLock();
+      }
+      var dlWakeLock = null;
+      function requestWakeLock() {
+        /* إبقاء الشاشة مستيقظة فقط أثناء التنزيل والتطبيق ظاهر —
+           مرئي للمستخدم ويُحرَّر عند الإيقاف/الإخفاء/الاكتمال. */
+        try {
+          if (navigator.wakeLock && document.visibilityState === "visible" && !dlWakeLock) {
+            navigator.wakeLock.request("screen").then(function (wl) {
+              dlWakeLock = wl;
+              wl.addEventListener("release", function () { dlWakeLock = null; });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
+      function releaseWakeLock() {
+        try { if (dlWakeLock) dlWakeLock.release(); } catch (e) {}
+        dlWakeLock = null;
+      }
       var audioDlState = { running: false, reciter: null, done: 0, total: 6236, failed: 0, completeFor: {} };
       var storageState = { opaque: 0, dupes: 0, cleaning: false, cleaned: false, breakdown: null };
       var offlineToastTimer = null;
@@ -4360,6 +4396,8 @@ body.mushaf-full .mushaf-fab { display: none; }
         else if (offlineState.done && offlineState.total) h += '<p class="set-note">' + esc(t.dlPaused(num(offlineState.done), num(offlineState.total), num(pc))) + "</p>" +
           '<div class="offline-bar"><i style="width:' + pc + '%"></i></div>';
         else h += '<p class="set-note">' + esc(t.dlWaiting) + "</p>";
+        if (!offlineState.complete) h += '<p class="set-note">' + esc(t.dlBgNote) + "</p>" +
+          '<p class="set-note">' + esc(t.dlBatteryNote) + "</p>";
         h += '<div class="reset-row">';
         if (!offlineState.complete && !offlineState.running)
           h += '<button type="button" class="segbtn" data-offline-dl="1">' + esc(offlineState.done ? t.dlResume : t.dlResources) + "</button>";
@@ -4435,7 +4473,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           var t = e.target;
           if (!t || !t.closest) return;
           if (t.closest("[data-offline-dl]")) { startResourceDownload(true); return; }
-          if (t.closest("[data-offline-pause]")) { offlineState.paused = !offlineState.paused; refreshOfflineBox(); return; }
+          if (t.closest("[data-offline-pause]")) { setDownloadPaused(!offlineState.paused); if (!offlineState.paused) startResourceDownload(true); refreshOfflineBox(); return; }
           if (t.closest("[data-audio-dl]")) { startAudioDownload(reciter); return; }
           if (t.closest("[data-audio-del]")) { deleteAudioDownload(reciter); return; }
           if (t.closest("[data-storage-clean]")) { cleanupStorage(true); return; }
@@ -4454,7 +4492,7 @@ body.mushaf-full .mushaf-fab { display: none; }
       function refreshOfflineCounts() {
         /* عند فتح التطبيق/التخصيص: اعرض التقدم الحقيقي من الكاش حتى يكون
            زر «استئناف التنزيل» صادقًا حتى مع موفّر البيانات أو بعد إغلاق. */
-        if (offlineState.running || !window.caches) return Promise.resolve();
+        if ((offlineState.running && !offlineState.background) || !window.caches) return Promise.resolve();
         return cachedUrlSets().then(function (have) {
           var items = resourceList();
           offlineState.total = items.length;
@@ -4590,21 +4628,108 @@ body.mushaf-full .mushaf-fab { display: none; }
           return Promise.all(workers);
         });
       }
+      /* v66: تجاوز حدود خلفية أندرويد بما يسمح به النظام شرعيًا.
+         السبب: قائمة التنزيل تعمل في صفحة الويب، وأندرويد/كروم
+         يجمّد أو يقتل صفحة التطبيق في الخلفية فتقف المؤقتات والجلب.
+         الحل: Background Fetch (تنزيل نظامي بإشعار تقدم يستمر والتطبيق
+         مغلق حيث يدعمه كروم) + مزامنة خلفية/دورية تعالج قائمة محفوظة
+         في عامل الخدمة + استئناف فوري عند العودة للواجهة. بلا ادعاء
+         كاذب: إن لم يدعم الجهاز، يتوقف ويستأنف تلقائيًا. */
+      function saveDownloadQueue(missing) {
+        if (!window.caches) return Promise.resolve();
+        return caches.open("holy-quran-meta").then(function (c) {
+          return c.put(new URL("./download-queue.json", location.href).href,
+            new Response(JSON.stringify(missing.map(function (it) {
+              return { url: it.url, cache: it.cache, fetchUrl: it.fetchUrl || null };
+            })), { headers: { "Content-Type": "application/json" } }));
+        }).catch(function () {});
+      }
+      function registerBackgroundSync() {
+        if (!("serviceWorker" in navigator)) return;
+        navigator.serviceWorker.ready.then(function (reg) {
+          try { if (reg.sync) reg.sync.register("holyquran-resources").catch(function () {}); } catch (e) {}
+          try {
+            if (reg.periodicSync) {
+              var doReg = function () {
+                reg.periodicSync.register("holyquran-resources", { minInterval: 12 * 60 * 60 * 1000 }).catch(function () {});
+              };
+              if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: "periodic-background-sync" })
+                  .then(function (st) { if (st.state === "granted") doReg(); }).catch(function () {});
+              } else doReg();
+            }
+          } catch (e) {}
+        }).catch(function () {});
+      }
+      var bgFetchTimer = null;
+      function tryBackgroundFetch(missing) {
+        if (!("serviceWorker" in navigator) || !missing.length) return Promise.resolve(false);
+        return navigator.serviceWorker.ready.then(function (reg) {
+          if (!reg.backgroundFetch || !reg.backgroundFetch.fetch) return false;
+          var batch = missing.slice(0, 400);
+          var requests = batch.map(function (it) {
+            return new Request(it.fetchUrl || it.url, { mode: "cors" });
+          });
+          return reg.backgroundFetch.fetch("holyquran-resources", requests, {
+            title: lang === "ar" ? "تنزيل موارد القرآن الكريم" : "Downloading Quran resources",
+            icons: [{ src: new URL("./icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }],
+            downloadTotal: batch.length * 60000
+          }).then(function (bgReg) {
+            offlineState.background = true;
+            if (bgReg && bgReg.addEventListener) bgReg.addEventListener("progress", function () { refreshOfflineCounts(); });
+            if (bgFetchTimer) clearInterval(bgFetchTimer);
+            bgFetchTimer = setInterval(function () {
+              if (document.visibilityState !== "visible") return;
+              refreshOfflineCounts().then(function () {
+                if (offlineState.complete) {
+                  clearInterval(bgFetchTimer); bgFetchTimer = null;
+                  offlineState.running = false; offlineState.background = false;
+                  releaseWakeLock(); refreshOfflineBox();
+                } else if (bgReg && bgReg.result === "success") {
+                  clearInterval(bgFetchTimer); bgFetchTimer = null;
+                  offlineState.running = false; offlineState.background = false;
+                  startResourceDownload(false); /* الدفعة التالية */
+                }
+              });
+            }, 5000);
+            return true;
+          }).catch(function () { return false; });
+        }).catch(function () { return false; });
+      }
       function startResourceDownload(manual) {
         if (offlineState.running) { /* زر الاستئناف أثناء الإيقاف المؤقت */
-          if (offlineState.paused) { offlineState.paused = false; refreshOfflineBox(); }
+          if (offlineState.paused) { setDownloadPaused(false); requestWakeLock(); refreshOfflineBox(); }
           return Promise.resolve(false);
         }
         if (!window.caches) return Promise.resolve(false);
+        if (!manual && offlineState.paused) { refreshOfflineBox(); return Promise.resolve(false); }
+        if (manual) {
+          setDownloadPaused(false);
+          try {
+            if (window.Notification && Notification.permission === "default")
+              Notification.requestPermission().catch(function () {});
+          } catch (e) {}
+        }
         var conn = navigator.connection;
         if (!manual && conn && conn.saveData) { refreshOfflineBox(); return Promise.resolve(false); }
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         var items = resourceList();
         return refreshOfflineCounts().then(function () {
-        offlineState.running = true; offlineState.paused = false;
+        offlineState.running = true; setDownloadPaused(false);
         if (offlineState.done < offlineState.total) offlineState.complete = false;
-        refreshOfflineBox();
-        return runDownloadQueue(items, offlineState, 3, false, refreshOfflineBox).then(function () {
+        refreshOfflineBox(); requestWakeLock(); registerBackgroundSync();
+        return cachedUrlSets().then(function (have) {
+          var missing = items.filter(function (it) { return !have[normalizeCacheUrl(it.url)]; });
+          return saveDownloadQueue(missing).then(function () {
+            return tryBackgroundFetch(missing);
+          });
+        }).then(function (bgStarted) {
+          if (bgStarted) return "background";
+          return runDownloadQueue(items, offlineState, 3, false, refreshOfflineBox);
+        }).then(function (bgOrQueue) {
+          if (bgOrQueue === "background") return null; /* يكمل نظاميًا */
+          return null;
+        }).then(function () {
           /* Google Fonts woff2 files referenced by the cached CSS */
           return caches.match(items[6].url).then(function (hit) {
             if (!hit) return null;
@@ -4615,13 +4740,15 @@ body.mushaf-full .mushaf-fab { display: none; }
             }).catch(function () { return null; });
           }).catch(function () { return null; });
         }).then(function () {
-          offlineState.running = false;
+          if (offlineState.background) return offlineState.complete;
+          offlineState.running = false; releaseWakeLock();
           offlineState.complete = offlineState.failed === 0;
           try { lsSet("holyquran-offline-complete", offlineState.complete ? "1" : "0"); } catch (e) {}
           refreshOfflineBox();
           return offlineState.complete;
         }).catch(function () {
-          offlineState.running = false; refreshOfflineBox(); return false;
+          offlineState.running = false; offlineState.background = false;
+          releaseWakeLock(); refreshOfflineBox(); return false;
         });
         });
       }
@@ -4631,6 +4758,21 @@ body.mushaf-full .mushaf-fab { display: none; }
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         var go = function () { startResourceDownload(false); };
         window.addEventListener("appinstalled", go);
+        /* استئناف فوري عند العودة للواجهة/إعادة الفتح/عودة الشبكة:
+           التقدم محفوظ في الكاش، فيكمل من حيث وقف بلا انتظار. */
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") {
+            refreshOfflineCounts();
+            if (!offlineState.complete && !offlineState.paused) go();
+            if (offlineState.running) requestWakeLock();
+          } else {
+            releaseWakeLock();
+            registerBackgroundSync(); /* سلّم القائمة لعامل الخدمة */
+          }
+        });
+        window.addEventListener("pageshow", function () { refreshOfflineCounts(); go(); });
+        window.addEventListener("online", go);
+        window.addEventListener("focus", go);
         setTimeout(go, 3500); /* light app first; resources follow gradually */
         setTimeout(function () {
           auditStorage().then(function () {
