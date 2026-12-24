@@ -8,7 +8,8 @@
     <link rel="apple-touch-icon" href="icon-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <script>
-      /* v62: التقاط حدث التثبيت مبكرًا في الرأس — وحدة التثبيت في آخر
+      /* v68: هوية التثبيت مجمّدة — لا تغيير في manifest id/start_url/scope/الاسم/الأيقونات دون موافقة أحمد.
+         v62: التقاط حدث التثبيت مبكرًا في الرأس — وحدة التثبيت في آخر
          الصفحة قد تفوّته، فيعرض كروم «إضافة إلى الشاشة الرئيسية»
          (اختصار) بدل «تثبيت التطبيق» (تطبيق حقيقي). */
       window.__hqBIP = null;
@@ -2713,22 +2714,30 @@ body.mushaf-full .mushaf-fab { display: none; }
         var els = document.querySelectorAll('[id^="installDiag-"]');
         if (!els.length) return;
         var ar = (typeof lang !== "undefined" ? lang : "ar") === "ar";
-        var standalone = false;
-        try { standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true; } catch (e) {}
+        var standalone = false, displayMode = "browser";
+        try {
+          ["standalone","fullscreen","minimal-ui"].forEach(function(m){
+            if (window.matchMedia && window.matchMedia("(display-mode: " + m + ")").matches) displayMode = m;
+          });
+          standalone = displayMode === "standalone" || displayMode === "fullscreen" || window.navigator.standalone === true;
+          if (window.navigator.standalone === true) displayMode = "standalone";
+        } catch (e) {}
         var prompt = !!(window.__hqBIP || (window.__installState && window.__installState().hasPrompt));
         var sw = !!("serviceWorker" in navigator && navigator.serviceWorker.controller);
         var ua = (navigator.userAgent || "").match(/Chrome\/[\d.]+/) ;
-        function paint(manifestOk, related) {
+        function paint(manifestOk, related, man) {
           var parts = ar ? [
             "نافذة التثبيت من كروم: " + (prompt ? "متاحة ✓" : "غير متاحة بعد ✗"),
-            "الوضع الحالي: " + (standalone ? "تطبيق مستقل ✓" : "متصفح/اختصار"),
+            "الوضع الحالي: " + (standalone ? "تطبيق مستقل ✓" : "متصفح/اختصار") + " (" + displayMode + ")",
+            "هوية التثبيت: " + (man ? (man.id || man.start_url || "؟") + " · " + (man.display || "؟") : "؟"),
             "عامل الخدمة: " + (sw ? "مسيطر ✓" : "غير مسيطر ✗"),
             "المانيفست: " + (manifestOk ? "سليم ✓" : "تعذّرت قراءته ✗"),
             "تطبيقات مرتبطة مثبتة: " + related,
             ua ? ua[0] : "متصفح غير كروم"
           ] : [
             "Chrome install prompt: " + (prompt ? "available ✓" : "not available yet ✗"),
-            "Current mode: " + (standalone ? "standalone app ✓" : "browser/shortcut"),
+            "Current mode: " + (standalone ? "standalone app ✓" : "browser/shortcut") + " (" + displayMode + ")",
+            "Install identity: " + (man ? (man.id || man.start_url || "?") + " · " + (man.display || "?") : "?"),
             "Service worker: " + (sw ? "controlling ✓" : "not controlling ✗"),
             "Manifest: " + (manifestOk ? "OK ✓" : "unreadable ✗"),
             "Related apps installed: " + related,
@@ -2737,11 +2746,11 @@ body.mushaf-full .mushaf-fab { display: none; }
           var txt = (ar ? "تشخيص التثبيت — " : "Install diagnostics — ") + parts.join(" · ");
           els.forEach(function (el) { el.textContent = txt; });
         }
-        paint(false, "…");
+        paint(false, "…", null);
         var relatedP = (navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().then(function(a){return a?a.length:0;}).catch(function(){return "?";}) : Promise.resolve("—"));
         fetch("manifest.webmanifest", { cache: "no-cache" }).then(function(r){ return r.ok ? r.json() : null; })
-          .then(function(m){ return relatedP.then(function(rel){ paint(!!(m && m.name && m.start_url && m.icons && m.icons.length>=2), rel); }); })
-          .catch(function(){ relatedP.then(function(rel){ paint(false, rel); }); });
+          .then(function(m){ return relatedP.then(function(rel){ paint(!!(m && m.name && m.start_url && m.icons && m.icons.length>=2), rel, m); }); })
+          .catch(function(){ relatedP.then(function(rel){ paint(false, rel, null); }); });
       }
       function renderSettings() {
         [["settingsPanel", "-home"], ["settingsPanel2", "-surah"]].forEach(function (pair) {
@@ -7376,7 +7385,8 @@ body.mushaf-full .mushaf-fab { display: none; }
               "افتح هذا الموقع في " + name + " وانتظر ثواني حتى يكتمل التحميل، ثم اضغط زر «تثبيت التطبيق» الذهبي هنا إن ظهرت نافذة التثبيت.",
               "أو اضغط النقاط الثلاث ⋮ أعلى " + name + " واختر «تثبيت التطبيق» فقط — لا تختر «إضافة إلى الشاشة الرئيسية» فذلك يصنع اختصارًا لا تطبيقًا.",
               "إن ظهرت نافذة فيها خياران فاختر «تثبيت» لا «إنشاء اختصار». وإن لم يظهر إلا اختصار: انتظر ٣٠ ثانية وتفاعل مع الصفحة ثم حدّثها وحاول ثانية، واسمح لكروم بتثبيت التطبيقات من إعدادات الهاتف ← التطبيقات ← Chrome ← تثبيت التطبيقات غير المعروفة، وحدّث كروم وخدمات جوجل بلاي. لا تمسح بيانات الموقع ففيها مواردك وعلامتك المرجعية؛ مسح الكاش فقط آمن.",
-              "أكّد التثبيت، وسيظهر المصحف في درج التطبيقات وبأيقونته على شاشتك، ويفتح مستقلًا دون شريط متصفح ويعمل دون إنترنت."]
+              "أكّد التثبيت، وسيظهر المصحف في درج التطبيقات وبأيقونته على شاشتك، ويفتح مستقلًا دون شريط متصفح ويعمل دون إنترنت.",
+              "التمييز: التطبيق الحقيقي موجود في درج التطبيقات وفي إعدادات الهاتف ← التطبيقات، وطويل الضغط عليه يعرض «إلغاء التثبيت»؛ الاختصار على الشاشة فقط وعليه علامة كروم وطويل الضغط يعرض «إزالة». إن وجدت الاثنين فامسح الاختصار فقط وأبقِ التطبيق، ولا تمسح بيانات الموقع فمواردك وعلامتك محفوظة."]
               : ["If an old Quran shortcut is on your home screen, remove it first (long-press, then Remove) — a shortcut is not an app.",
               "Open this site in " + name + ", wait a few seconds for it to load fully, then tap the gold “Install app” button here if the install prompt appears.",
               "Or tap the three dots ⋮ at the top of " + name + " and choose “Install app” only — do not choose “Add to Home screen”, that makes a shortcut, not an app.",
