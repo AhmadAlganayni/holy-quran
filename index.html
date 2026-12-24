@@ -4337,7 +4337,9 @@ body.mushaf-full .mushaf-fab { display: none; }
           if (seen[abs]) return; seen[abs] = 1;
           items.push({ url: abs, cache: cache });
         }
-        ["./", "./index.html", "./emblem.png", "./manifest.webmanifest", "./icon-192.png?v=40", "./icon-512.png?v=40"]
+        /* v61: لا "./" هنا — تطبيعها يطابق "./index.html" فبدت نسخة
+           مكررة وحذف التنظيف index.html نفسه فمات الأوفلاين. */
+        ["./index.html", "./emblem.png", "./manifest.webmanifest", "./icon-192.png?v=40", "./icon-512.png?v=40"]
           .forEach(function (u) { add(u, OFFLINE_CACHES.shell); });
         add("https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap", OFFLINE_CACHES.fonts);
         var centre = (currentPage && currentPage.number) || lastMushafPage || 1;
@@ -4404,7 +4406,7 @@ body.mushaf-full .mushaf-fab { display: none; }
         return caches.open(found.cache).then(function (src) {
           return src.match(found.url);
         }).then(function (hit) {
-          if (!hit) return false;
+          if (!hit || hit.type === "opaque") return false; /* لا نسخ للمعتم: يضاعف الحشو */
           return caches.open(item.cache).then(function (dst) {
             return dst.put(item.url, hit.clone ? hit.clone() : hit);
           }).then(function () { return true; });
@@ -4573,12 +4575,33 @@ body.mushaf-full .mushaf-fab { display: none; }
          الفعلية مفصّلة، والتنظيف يستبدل كل عنصر معتم بنسخة CORS
          قبل حذف القديم (لا فقدان للأوفلاين)، ويحذف النسخ المكررة
          عبر الكاشات، ولا يحذف شيئًا وهو أوفلاين. */
+      /* v61: أصول الواجهة (الشيل) لا تُحذف أبدًا في أي تنظيف:
+         index.html والجذر والأيقونات والشعار والمانيفست هي ما يفتح
+         التطبيق أوفلاين من أيقونته. حذفها = ERR_FAILED. */
+      function isShellAssetUrl(u) {
+        try {
+          var url = new URL(u, location.href);
+          if (url.origin !== location.origin) return false;
+          return url.pathname.slice(-1) === "/" ||
+            /\/(index\.html|emblem\.png|manifest\.webmanifest|icon-\d+\.png)$/.test(url.pathname);
+        } catch (e) { return false; }
+      }
       function auditStorage() {
         if (!window.caches || !caches.keys) return Promise.resolve(null);
         return caches.keys().then(function (names) {
-          return Promise.all(names.map(function (name) {
-            return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
-              return Promise.all(reqs.map(function (r) {
+          /* v61: تدقيق محدود التوازي — كان Promise.all على آلاف العناصر
+             وقراءة blob لكل واحد دفعة واحدة قد تجمّد/تقتل التبويب على
+             الهاتف بعد ثوانٍ من الفتح. الآن دفعات صغيرة متتابعة. */
+          var lists = [];
+          var chain = Promise.resolve();
+          names.forEach(function (name) {
+            chain = chain.then(function () {
+              return caches.open(name).then(function (c) { return c.keys(); }).then(function (reqs) {
+                var out = [], i2 = 0;
+                function step() {
+                  if (i2 >= reqs.length) { lists.push(out); return null; }
+                  var batch = reqs.slice(i2, i2 + 8); i2 += 8;
+                  return Promise.all(batch.map(function (r) {
                 return caches.open(name).then(function (c) { return c.match(r.url); }).then(function (res) {
                   var opaque = !!(res && res.type === "opaque");
                   var bytes = 0;
@@ -4593,9 +4616,13 @@ body.mushaf-full .mushaf-fab { display: none; }
                   }
                   return entry;
                 }).catch(function () { return { cache: name, url: r.url, opaque: false, bytes: 0 }; });
-              }));
-            }).catch(function () { return []; });
-          }));
+                  })).then(function (entries2) { out = out.concat(entries2); return step(); });
+                }
+                return step();
+              }).catch(function () { lists.push([]); });
+            });
+          });
+          return chain.then(function () { return lists; });
         }).then(function (lists) {
           var entries = [];
           lists.forEach(function (l) { entries = entries.concat(l); });
@@ -4609,7 +4636,10 @@ body.mushaf-full .mushaf-fab { display: none; }
             (byNorm[k] = byNorm[k] || []).push(e);
           });
           var dupes = 0;
-          Object.keys(byNorm).forEach(function (k) { if (byNorm[k].length > 1) dupes += byNorm[k].length - 1; });
+          Object.keys(byNorm).forEach(function (k) {
+            if (isShellAssetUrl(byNorm[k][0].url)) return; /* الشيل ليس تكرارًا */
+            if (byNorm[k].length > 1) dupes += byNorm[k].length - 1;
+          });
           storageState.opaque = entries.filter(function (e) { return e.opaque; }).length;
           storageState.dupes = dupes;
           storageState.breakdown = bd;
@@ -4645,7 +4675,7 @@ body.mushaf-full .mushaf-fab { display: none; }
             }).catch(function () { /* أبقِ القديم: لا فقدان للأوفلاين */ });
           }
           /* ١) العناصر المعتمة: استبدال بنسخة CORS أولًا ثم حذف القديم */
-          audit.entries.filter(function (e) { return e.opaque; }).forEach(function (e) {
+          audit.entries.filter(function (e) { return e.opaque && !isShellAssetUrl(e.url); }).forEach(function (e) {
             var item = resMap[normalizeCacheUrl(e.url)];
             var am = e.url.match(/\/ar\.([^/]+)\/(\d+)\.mp3$/);
             if (item) { if (online) tasks.push(function () { return replaceEntry(e, item.url, item.url, item.cache); }); }
@@ -4664,6 +4694,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           Object.keys(audit.byNorm).forEach(function (k) {
             var list = audit.byNorm[k];
             if (list.length < 2) return;
+            if (isShellAssetUrl(list[0].url)) return; /* v61: الشيل لا يُحذف أبدًا */
             var item = resMap[k];
             var keep = list.filter(function (e) { return !e.opaque && (!item || e.cache === item.cache); })[0] ||
                        list.filter(function (e) { return !e.opaque; })[0] || list[0];

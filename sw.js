@@ -4,32 +4,91 @@
    deleted on update (fonts, data, audio, resources), so everything the
    user downloaded stays on the phone. Audio is excluded from the auto
    download: it is served cache-first only if the user downloaded that
-   reciter; otherwise it streams from the network. */
-var CACHE = 'holy-quran-v60';
+   reciter; otherwise it streams from the network.
+
+   v61 root fix (offline ERR_FAILED on /index.html): the v60 storage
+   cleanup treated "./" and "./index.html" as duplicates (same
+   normalized URL) and deleted index.html from every cache, so the
+   offline navigation fallback found nothing and Chrome showed its
+   error page. Now: cleanup never deletes shell assets, the shell is
+   precached under BOTH keys, precache is per-asset resilient (one
+   failed icon cannot kill the whole install), old shell caches are
+   deleted only after the new shell is verified present, and every
+   fetch handler always resolves to a real Response — never undefined. */
+var CACHE = 'holy-quran-v61';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
 var RES_CACHE = 'holy-quran-resources';
 var KEEP = [CACHE, FONT_CACHE, DATA_CACHE, AUDIO_CACHE, RES_CACHE];
-var ASSETS = ['./', './index.html', './emblem.png', './manifest.webmanifest', './icon-192.png?v=40', './icon-512.png?v=40'];
+var ASSETS = ['./index.html', './emblem.png', './manifest.webmanifest', './icon-192.png?v=40', './icon-512.png?v=40'];
+function shellUrls() {
+  var base = (self.location && self.location.href) ||
+             ((self.location && self.location.origin) + '/');
+  return [new URL('./index.html', base).href,
+          new URL('./', base).href];
+}
+function precache() {
+  return caches.open(CACHE).then(function (c) {
+    /* Per-asset: addAll is atomic — one failed asset used to abort the
+       entire install, leaving no controlling SW and no offline shell. */
+    return Promise.all(ASSETS.map(function (u) {
+      return fetch(u, { cache: 'reload' }).then(function (res) {
+        if (!res || !res.ok) return null;
+        var abs = new URL(u, self.location.href).href;
+        var puts = [c.put(abs, res.clone())];
+        if (/\/index\.html$/.test(abs)) {
+          /* Store the shell under the directory key too: start_url is
+             ./index.html but users also land on ./ — both must work
+             offline, and neither may ever be treated as a duplicate. */
+          puts.push(c.put(shellUrls()[1], res.clone()));
+        }
+        return Promise.all(puts);
+      }).catch(function () { return null; });
+    }));
+  });
+}
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(precache().then(function () { return self.skipWaiting(); }));
 });
 /* الصفحة تطلب تفعيل النسخة الجديدة فورًا عند فتح التطبيق (v55) */
 self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
-  /* v59 root fix: NEVER whitelist-delete caches. Only obsolete shell
-     caches (holy-quran-vNN, not current) are removed; resources, fonts,
-     data, audio and any legacy/unknown cache are preserved forever, so
-     an update can never wipe downloaded offline resources. */
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) {
-      return /^holy-quran-v\d+$/.test(k) && k !== CACHE;
-    }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+  /* v59: NEVER whitelist-delete caches; resources/fonts/data/audio and
+     unknown caches are preserved forever. v61: obsolete shell caches
+     are removed ONLY after the current shell is verified cached —
+     otherwise the old shell stays as the offline fallback. */
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.match(shellUrls()[0]).then(function (hit) {
+      return hit || c.match(shellUrls()[1]);
+    });
+  }).then(function (shellHit) {
+    if (!shellHit) return null; /* keep every old shell: offline first */
+    return caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) {
+        return /^holy-quran-v\d+$/.test(k) && k !== CACHE;
+      }).map(function (k) { return caches.delete(k); }));
+    });
+  }).catch(function () { return null; })
+    .then(function () { return self.clients.claim(); }));
 });
+function offlineResponse() {
+  return new Response(
+    '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
+    '<title>القرآن الكريم</title><body style="font-family:sans-serif;' +
+    'text-align:center;padding:3em 1em"><h2>القرآن الكريم</h2>' +
+    '<p>لا يوجد اتصال بالإنترنت الآن. افتح التطبيق مرة واحدة وأنت متصل ' +
+    'ليعمل بعدها دون إنترنت دائمًا.</p></body></html>',
+    { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+function cachedShell() {
+  var urls = shellUrls();
+  return caches.match(urls[0], { ignoreSearch: true }).then(function (hit) {
+    return hit || caches.match(urls[1], { ignoreSearch: true });
+  }).catch(function () { return null; });
+}
 function cacheFirst(cacheName, request, store) {
   return caches.open(cacheName).then(function (c) {
     return c.match(request).then(function (hit) {
@@ -54,12 +113,16 @@ function cacheFirst(cacheName, request, store) {
             c.put(request, copy).catch(function () {});
           }
           return res;
-        }).catch(function (err) {
+        }).catch(function () {
           if (hit) return hit; /* opaque copy still works offline */
-          return fetch(request);
+          return fetch(request).catch(function () {
+            return new Response('', { status: 504, statusText: 'Offline' });
+          });
         });
       });
     });
+  }).catch(function () {
+    return new Response('', { status: 504, statusText: 'Offline' });
   });
 }
 self.addEventListener('fetch', function (e) {
@@ -95,23 +158,37 @@ self.addEventListener('fetch', function (e) {
   }
   if (url.origin !== self.location.origin) return;
   /* Network-first for the app shell page so updates reach the phone on
-     the next open instead of lagging a version behind; cache fallback
-     keeps it fully offline. Resource caches are untouched. */
+     the next open; cache fallback keeps it fully offline. v61: the
+     network wait is bounded (weak signal must not hang the open on a
+     blank page) and the fallback checks BOTH shell keys in ALL caches,
+     finally a real offline page — never undefined/ERR_FAILED. */
   var isShellPage = e.request.mode === 'navigate' ||
     url.pathname === '/' || /\/index\.html$/.test(url.pathname) ||
     url.pathname.slice(-1) === '/';
   if (isShellPage) {
-    e.respondWith(fetch(e.request).then(function (res) {
+    var net = fetch(e.request).then(function (res) {
       if (res && res.ok) {
-        var copy = res.clone();
+        var copy = res.clone(), copy2 = res.clone();
         caches.open(CACHE).then(function (c) {
-          c.put(new URL('./index.html', self.location.href).href, copy);
+          return Promise.all([c.put(shellUrls()[0], copy),
+                              c.put(shellUrls()[1], copy2)]);
         }).catch(function () {});
       }
       return res;
+    });
+    var timed = Promise.race([
+      net,
+      new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 3000); })
+    ]);
+    e.respondWith(timed.then(function (res) {
+      if (res && res.ok) return res;
+      if (res) return cachedShell().then(function (hit) { return hit || res; });
+      return cachedShell().then(function (hit) {
+        if (hit) return hit;
+        return net.catch(function () { return offlineResponse(); });
+      });
     }).catch(function () {
-      return caches.match(new URL('./index.html', self.location.href).href, { ignoreSearch: true })
-        .then(function (hit) { return hit || caches.match(e.request, { ignoreSearch: true }); });
+      return cachedShell().then(function (hit) { return hit || offlineResponse(); });
     }));
     return;
   }
@@ -122,7 +199,11 @@ self.addEventListener('fetch', function (e) {
         caches.open(CACHE).then(function (c) { c.put(e.request.url.split('?')[0], copy); });
       }
       return res;
-    }).catch(function () { return hit; });
+    }).catch(function () {
+      return hit || new Response('', { status: 504, statusText: 'Offline' });
+    });
     return hit || net;
+  }).catch(function () {
+    return new Response('', { status: 504, statusText: 'Offline' });
   }));
 });
