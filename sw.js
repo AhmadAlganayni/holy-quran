@@ -15,13 +15,13 @@
    failed icon cannot kill the whole install), old shell caches are
    deleted only after the new shell is verified present, and every
    fetch handler always resolves to a real Response — never undefined. */
-var CACHE = 'holy-quran-v63';
+var CACHE = 'holy-quran-v64';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
 var RES_CACHE = 'holy-quran-resources';
 var KEEP = [CACHE, FONT_CACHE, DATA_CACHE, AUDIO_CACHE, RES_CACHE];
-var ASSETS = ['./index.html', './emblem.png', './manifest.webmanifest', './icon-192.png?v=40', './icon-512.png?v=40'];
+var ASSETS = ['./index.html', './emblem.png', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 function shellUrls() {
   var base = (self.location && self.location.href) ||
              ((self.location && self.location.origin) + '/');
