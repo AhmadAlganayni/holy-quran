@@ -4346,7 +4346,7 @@ body.mushaf-full .mushaf-fab { display: none; }
          عبر الجلسات من Cache Storage ولا تُمسح مع تحديثات التطبيق.
          الصوتيات مستثناة من التنزيل التلقائي: خيار تنزيل لكل قارئ. */
       var OFFLINE_CACHES = { shell: "holy-quran-resources", fonts: "holy-quran-fonts", data: "holy-quran-data", audio: "holy-quran-audio" };
-      var offlineState = { running: false, starting: false, paused: false, done: 0, total: 0, failed: 0, complete: false, background: false, bgReg: null };
+      var offlineState = { running: false, starting: false, paused: false, done: 0, total: 0, failed: 0, complete: false, background: false, bgReg: null, bfFailed: false };
       /* v69: العدّاد فريد دائمًا — done لا يتجاوز total والنسبة لا
          تتجاوز ١٠٠ مهما تكررت النسخ أو المحفّزات. */
       function shownDone(done, total) {
@@ -4362,8 +4362,11 @@ body.mushaf-full .mushaf-fab { display: none; }
       function setDownloadPaused(v) {
         offlineState.paused = !!v;
         try { localStorage.setItem("holyquran-dl-paused", v ? "1" : "0"); } catch (e) {}
+        if (!v) saveDownloadState({ paused: false });
         if (v) {
           releaseWakeLock();
+          saveDownloadState({ paused: true });
+          abortExistingBackgroundFetch();
           /* v69: الإيقاف اليدوي يوقف كل المسارات فعلًا: قائمة مزامنة
              عامل الخدمة تُفرَّغ ودفعة Background Fetch الجارية تُلغى،
              فلا يكمل التنزيل من وراء المستخدم. ما نزل يبقى محفوظًا. */
@@ -4790,7 +4793,99 @@ body.mushaf-full .mushaf-fab { display: none; }
             })), { headers: { "Content-Type": "application/json" } }));
         }).catch(function () {});
       }
+      /* v70 (جذر إشعار ٠٪ بعد Download complete): التنزيل النظامي
+         كان دفعات ٤٠٠ عنصر، وكل دفعة تسجيل Background Fetch مستقل
+         بإشعار كروم خاص: اكتمال دفعة ثم دفعة جديدة من ٠٪، والنسبة
+         للدفعة لا للكل. وأيضًا: بدء جديد أثناء حفظ عامل الخدمة
+         لنتائج دفعة منتهية كان يرى عناصرها «ناقصة» فيعيد تنزيلها.
+         الآن: تسجيل واحد لكل الناقص فعلًا، التحاق بأي تسجيل قائم
+         (جارٍ أو منتهٍ لم يُحفظ بعد)، واكتمال صامت نهائي بلا أي
+         تسجيل/إشعار/مزامنة. حالة الإيقاف/الاكتمال مشتركة مع عامل
+         الخدمة في كاش الميتا فيُحترم إلغاء الإشعار والتطبيق مغلق. */
+      function downloadStateUrl() {
+        return new URL("./download-state.json", location.href).href;
+      }
+      function readDownloadState() {
+        if (!window.caches) return Promise.resolve({});
+        return caches.open("holy-quran-meta").then(function (c) {
+          return c.match(downloadStateUrl());
+        }).then(function (hit) {
+          return hit ? hit.json().catch(function () { return {}; }) : {};
+        }).catch(function () { return {}; });
+      }
+      function saveDownloadState(patch) {
+        if (!window.caches) return Promise.resolve();
+        return readDownloadState().then(function (st) {
+          var next = { paused: !!st.paused, complete: !!st.complete };
+          if (patch && "paused" in patch) next.paused = !!patch.paused;
+          if (patch && "complete" in patch) next.complete = !!patch.complete;
+          return caches.open("holy-quran-meta").then(function (c) {
+            return c.put(downloadStateUrl(), new Response(JSON.stringify(next),
+              { headers: { "Content-Type": "application/json" } }));
+          });
+        }).catch(function () {});
+      }
+      function getBackgroundFetchRegistration() {
+        if (!("serviceWorker" in navigator)) return Promise.resolve(null);
+        return navigator.serviceWorker.ready.then(function (reg) {
+          if (!reg.backgroundFetch || !reg.backgroundFetch.get) return null;
+          return reg.backgroundFetch.get("holyquran-resources")
+            .catch(function () { return null; });
+        }).catch(function () { return null; });
+      }
+      function abortExistingBackgroundFetch() {
+        return getBackgroundFetchRegistration().then(function (bgReg) {
+          if (bgReg && !bgReg.result && bgReg.abort) {
+            try { var ap = bgReg.abort(); if (ap && ap.catch) ap.catch(function () {}); } catch (e) {}
+          }
+          return null;
+        }).catch(function () { return null; });
+      }
+      function estimateDownloadBytes(item) {
+        /* تقدير بحسب النوع من أحجام فعلية مقاسة (خطوط ~٩٤MB/٦٠٥،
+           نصوص ~٦٠MB/٢٠١٢) حتى تعكس نسبة إشعار كروم التقدم الكلي
+           بصدق تقريبي بدل ٠٪ طويلة بتقدير موحّد خاطئ. */
+        var u = item.fetchUrl || item.url;
+        if (/\.woff2($|\?)/.test(u)) return 155000;
+        if (u.indexOf("fonts.googleapis.com") !== -1) return 10000;
+        if (u.indexOf("api.quran.com") !== -1) return 50000;
+        return 35000;
+      }
+      function ensureGoogleSubfonts(items) {
+        /* ملفات woff2 التي يشير إليها CSS خطوط Google المحفوظ:
+           تُجلب الناقصة فقط بصمت، ولا تُنشئ إشعارًا أبدًا. */
+        var cssItem = items.filter(function (it) {
+          return it.url.indexOf("fonts.googleapis.com") !== -1;
+        })[0];
+        if (!cssItem || !window.caches) return Promise.resolve();
+        return caches.open(cssItem.cache).then(function (c) { return c.match(cssItem.url); })
+          .then(function (hit) {
+            if (!hit) return null;
+            return hit.clone().text().then(function (css) {
+              var urls = [], seen = {}, m, re = /url\((https:[^)]+)\)/g;
+              while ((m = re.exec(css))) {
+                if (seen[m[1]]) continue; seen[m[1]] = 1;
+                urls.push({ url: m[1], cache: OFFLINE_CACHES.fonts });
+              }
+              if (!urls.length) return null;
+              return runDownloadQueue(urls,
+                { done: 0, total: urls.length, failed: 0, paused: false }, 3, false, null);
+            }).catch(function () { return null; });
+          }).catch(function () { return null; });
+      }
+      function unregisterBackgroundSync() {
+        if (!("serviceWorker" in navigator)) return;
+        navigator.serviceWorker.ready.then(function (reg) {
+          try {
+            if (reg.periodicSync && reg.periodicSync.unregister)
+              reg.periodicSync.unregister("holyquran-resources").catch(function () {});
+          } catch (e) {}
+        }).catch(function () {});
+      }
       function registerBackgroundSync() {
+        /* v70: لا مزامنة عند الاكتمال أو الإيقاف اليدوي — الاكتمال
+           نهائي وصامت، والإيقاف يُحترم في كل المسارات. */
+        if (offlineState.complete || offlineState.paused) return;
         if (!("serviceWorker" in navigator)) return;
         navigator.serviceWorker.ready.then(function (reg) {
           try { if (reg.sync) reg.sync.register("holyquran-resources").catch(function () {}); } catch (e) {}
@@ -4808,55 +4903,96 @@ body.mushaf-full .mushaf-fab { display: none; }
         }).catch(function () {});
       }
       var bgFetchTimer = null;
+      function finishBackgroundWatch() {
+        if (bgFetchTimer) { clearInterval(bgFetchTimer); bgFetchTimer = null; }
+        offlineState.running = false; offlineState.background = false;
+        offlineState.bgReg = null;
+      }
       function watchBackgroundFetch(bgReg) {
         offlineState.background = true;
         offlineState.bgReg = bgReg || null;
-        if (bgReg && bgReg.addEventListener) bgReg.addEventListener("progress", function () { refreshOfflineCounts(); });
+        if (bgReg && bgReg.addEventListener && !bgReg.__hqWatched) {
+          bgReg.__hqWatched = 1;
+          bgReg.addEventListener("progress", function () { refreshOfflineCounts(); });
+        }
         if (bgFetchTimer) clearInterval(bgFetchTimer);
+        var lastDone = -1, stablePolls = 0, checking = false;
         bgFetchTimer = setInterval(function () {
-          if (document.visibilityState !== "visible") return;
+          if (document.visibilityState !== "visible" || checking) return;
+          checking = true;
           refreshOfflineCounts().then(function () {
+            checking = false;
             if (offlineState.complete) {
-              clearInterval(bgFetchTimer); bgFetchTimer = null;
-              offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
-              saveDownloadQueue([]); /* لا قائمة قديمة تُعيد ما نزل */
+              /* اكتمل كل شيء: صمت نهائي — لا تسجيل جديد ولا إشعار
+                 آخر، وأي تسجيل زائد جارٍ يُلغى لأنه يعيد ما هو محفوظ. */
+              var redundant = bgReg;
+              finishBackgroundWatch();
+              saveDownloadQueue([]);
+              saveDownloadState({ complete: true, paused: false });
+              unregisterBackgroundSync();
+              if (redundant && !redundant.result && redundant.abort) {
+                try { var ap = redundant.abort(); if (ap && ap.catch) ap.catch(function () {}); } catch (e) {}
+              }
               releaseWakeLock(); refreshOfflineBox();
-            } else if (bgReg && bgReg.result === "success") {
-              clearInterval(bgFetchTimer); bgFetchTimer = null;
-              offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
-              if (!offlineState.paused) startResourceDownload(false); /* الدفعة التالية */
-            } else if (bgReg && (bgReg.result === "failure" || bgReg.result === "abort")) {
-              /* v67: فشل الدفعة كان يترك running عالقًا فلا يستأنف
-                 شيء حتى إعادة الفتح. الآن: قائمة الصفحة تكمل الناقص
-                 فقط (المحفوظ لا يُعاد) بدل تكرار دفعة نظامية فاشلة. */
-              clearInterval(bgFetchTimer); bgFetchTimer = null;
-              offlineState.running = false; offlineState.background = false; offlineState.bgReg = null;
-              offlineState.bfFailed = true;
-              if (!offlineState.paused) startResourceDownload(false);
+              ensureGoogleSubfonts(resourceList());
+              return;
             }
-          });
+            if (!bgReg || !bgReg.result) { lastDone = offlineState.done; stablePolls = 0; return; }
+            /* التسجيل انتهى لكن عامل الخدمة قد يكون ما زال يحفظ
+               نتائجه في الكاش: عناصر لم تُحفظ بعد تبدو «ناقصة»،
+               والبدء الآن يعيد تنزيل الدفعة نفسها من ٠٪ (جذر
+               الإشعار المكرر). ننتظر ثبات العدّاد قبل أي قرار. */
+            if (offlineState.done === lastDone) stablePolls++;
+            else { stablePolls = 0; lastDone = offlineState.done; }
+            if (stablePolls < 2) return;
+            var result = bgReg.result;
+            finishBackgroundWatch();
+            if (result === "abort") {
+              /* إلغاء من الإشعار = إيقاف يدوي يُحترم ولا يُستأنف
+                 تلقائيًا؛ ما نزل يبقى محفوظًا. */
+              setDownloadPaused(true);
+              saveDownloadQueue([]);
+              releaseWakeLock(); refreshOfflineBox();
+              return;
+            }
+            /* نجاح مع بقية أو فشل: البقية الناقصة فعلًا فقط، وبقائمة
+               الصفحة الصامتة لا بتسجيل نظامي ثانٍ وإشعار جديد في
+               الجلسة نفسها — فلا حلقة إشعارات أبدًا. */
+            offlineState.bfFailed = true;
+            if (!offlineState.paused) startResourceDownload(false);
+          }).catch(function () { checking = false; });
         }, 5000);
       }
       function tryBackgroundFetch(missing) {
-        if (!("serviceWorker" in navigator) || !missing.length || offlineState.bfFailed) return Promise.resolve(false);
+        if (!("serviceWorker" in navigator) || !missing.length ||
+            offlineState.bfFailed || offlineState.paused) return Promise.resolve(false);
+        var uniq = [], seenKeys = {};
+        missing.forEach(function (it) {
+          var k = normalizeCacheUrl(it.url);
+          if (seenKeys[k]) return; seenKeys[k] = 1; uniq.push(it);
+        });
+        missing = uniq;
         return navigator.serviceWorker.ready.then(function (reg) {
           if (!reg.backgroundFetch || !reg.backgroundFetch.fetch) return false;
-          /* v67: دفعة نظامية جارية أصلًا (من فتح سابق/قبل الخروج):
-             عناصرها لم تصل الكاش بعد فتبدو «ناقصة»، وإنشاء دفعة أو
-             قائمة صفحة فوقها يعيد تنزيلها. نلتحق بها فقط. */
           var existing = reg.backgroundFetch.get
             ? reg.backgroundFetch.get("holyquran-resources").catch(function () { return null; })
             : Promise.resolve(null);
           return existing.then(function (bgReg) {
-            if (bgReg && !bgReg.result) { watchBackgroundFetch(bgReg); return true; }
-            var batch = missing.slice(0, 400);
-          var requests = batch.map(function (it) {
-            return new Request(it.fetchUrl || it.url, { mode: "cors" });
-          });
+            /* تسجيل قائم — جارٍ أو منتهٍ لم تُحفظ نتائجه بعد:
+               نلتحق به فقط، ولا ننشئ ثانيًا فوقه أبدًا. */
+            if (bgReg) { watchBackgroundFetch(bgReg); return true; }
+            /* تسجيل واحد لكل الناقص فعلًا (لا دفعات ٤٠٠): إشعار
+               واحد بنسبته الكلية واكتمال واحد عند ١٠٠٪ الحقيقية. */
+            var requests = missing.map(function (it) {
+              return new Request(it.fetchUrl || it.url, { mode: "cors" });
+            });
+            var totalBytes = missing.reduce(function (sum, it) {
+              return sum + estimateDownloadBytes(it);
+            }, 0);
             return reg.backgroundFetch.fetch("holyquran-resources", requests, {
               title: lang === "ar" ? "تنزيل موارد القرآن الكريم" : "Downloading Quran resources",
               icons: [{ src: new URL("./icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }],
-              downloadTotal: batch.length * 60000
+              downloadTotal: totalBytes
             }).then(function (bgReg2) {
               watchBackgroundFetch(bgReg2);
               return true;
@@ -4865,18 +5001,21 @@ body.mushaf-full .mushaf-fab { display: none; }
         }).catch(function () { return false; });
       }
       function startResourceDownload(manual) {
-        /* v69 (الجذر): running كان يُضبط بعد await فحص الكاش، فكل
-           محفّزات الفتح (pageshow/focus/online/visibility/المؤقّت)
-           تجاوزت الحارس وأطلقت قوائم متوازية على الحالة نفسها.
-           starting يُضبط متزامنًا قبل أي await فيلتحم الجميع ببدء
-           واحد، ويُحرَّر لحظة ضبط running فيتولى الحارس مكانه. */
+        /* v69: starting يُضبط متزامنًا قبل أي await فيلتحم كل
+           محفّزات الفتح ببدء واحد. v70: الاكتمال نهائي وصامت —
+           إن كانت كل الموارد موجودة لا تسجيل نظامي ولا إشعار ولا
+           مزامنة ولا قائمة، مهما تكررت المحفّزات. */
         if (offlineState.starting) return Promise.resolve(false);
+        if (offlineState.complete && !manual) return Promise.resolve(true);
         if (offlineState.running) { /* زر الاستئناف أثناء الإيقاف المؤقت */
           if (manual && offlineState.paused) { setDownloadPaused(false); requestWakeLock(); refreshOfflineBox(); }
           return Promise.resolve(false);
         }
         if (!window.caches) return Promise.resolve(false);
-        if (!manual && offlineState.paused) { refreshOfflineBox(); return Promise.resolve(false); }
+        if (!manual && offlineState.paused) {
+          abortExistingBackgroundFetch(); saveDownloadQueue([]);
+          refreshOfflineBox(); return Promise.resolve(false);
+        }
         offlineState.starting = true;
         if (manual) {
           setDownloadPaused(false);
@@ -4892,57 +5031,78 @@ body.mushaf-full .mushaf-fab { display: none; }
         }
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         var items = resourceList();
-        return refreshOfflineCounts().then(function () {
-        if (offlineState.paused && !manual) {
-          offlineState.starting = false; refreshOfflineBox(); return false;
-        }
-        offlineState.running = true; offlineState.starting = false;
-        if (manual) setDownloadPaused(false);
-        if (offlineState.done < offlineState.total) offlineState.complete = false;
-        refreshOfflineBox(); requestWakeLock(); registerBackgroundSync();
-        return cachedUrlSets().then(function (have) {
-          var missing = items.filter(function (it) { return !have[normalizeCacheUrl(it.url)]; });
-          /* v67: قائمة المزامنة لما بعد دفعة الخلفية فقط، فلا تعالج
-             المزامنة عناصر الدفعة الجارية نفسها وتعيد تنزيلها؛
-             وعامل الخدمة يتخطى أي عنصر محفوظ أصلًا قبل الجلب. */
-          return tryBackgroundFetch(missing).then(function (bgStarted) {
-            return saveDownloadQueue(bgStarted ? missing.slice(400) : missing)
-              .then(function () { return bgStarted; });
+        /* حالة مشتركة مع عامل الخدمة: إلغاء من الإشعار والتطبيق
+           مغلق يصل هنا إيقافًا محفوظًا فلا يبدأ تنزيل جديد عند
+           الفتح التالي، والاستئناف اليدوي وحده يلغيه. */
+        var stateCheck = manual ? Promise.resolve({}) : readDownloadState();
+        return stateCheck.then(function (shared) {
+          if (!manual && shared.paused && !offlineState.paused) {
+            offlineState.paused = true;
+            try { localStorage.setItem("holyquran-dl-paused", "1"); } catch (e) {}
+          }
+          if (!manual && offlineState.paused) {
+            offlineState.starting = false;
+            abortExistingBackgroundFetch(); saveDownloadQueue([]);
+            refreshOfflineBox(); return false;
+          }
+          return refreshOfflineCounts().then(function () {
+            return cachedUrlSets();
+          }).then(function (have) {
+            var missing = items.filter(function (it) {
+              return !have[normalizeCacheUrl(it.url)];
+            });
+            if (!missing.length) {
+              /* كل الموارد موجودة فعلًا: اكتمال صامت نهائي. تُفرَّغ
+                 القائمة القديمة، تُلغى المزامنة الدورية وأي تسجيل
+                 نظامي زائد يعيد ما هو محفوظ، ولا يبدأ أي تنزيل. */
+              offlineState.starting = false;
+              offlineState.running = false; offlineState.background = false;
+              offlineState.bgReg = null; offlineState.complete = true;
+              offlineState.done = offlineState.total = items.length;
+              offlineState.failed = 0;
+              saveDownloadQueue([]);
+              saveDownloadState({ complete: true, paused: false });
+              unregisterBackgroundSync();
+              abortExistingBackgroundFetch();
+              releaseWakeLock(); refreshOfflineBox();
+              try { lsSet("holyquran-offline-complete", "1"); } catch (e) {}
+              return ensureGoogleSubfonts(items).then(function () { return true; });
+            }
+            offlineState.complete = false;
+            saveDownloadState({ complete: false, paused: false });
+            offlineState.running = true; offlineState.starting = false;
+            refreshOfflineBox(); requestWakeLock(); registerBackgroundSync();
+            /* قائمة المزامنة = الناقص فعلًا فقط؛ عامل الخدمة يؤجّلها
+               أثناء التسجيل النظامي ويقلّمها لما ينقص بعد انتهائه،
+               فلا تعيد أبدًا ما نزل ولا تفرض إشعارًا جديدًا. */
+            return saveDownloadQueue(missing).then(function () {
+              return tryBackgroundFetch(missing);
+            }).then(function (bgStarted) {
+              if (bgStarted) return "background";
+              return runDownloadQueue(items, offlineState, 3, false, refreshOfflineBox)
+                .then(function () { return ensureGoogleSubfonts(items); })
+                .then(function () { return "queue"; });
+            }).then(function (how) {
+              if (how === "background") return null; /* يكمل نظاميًا بإشعار واحد */
+              offlineState.running = false; releaseWakeLock();
+              /* إعادة عدّ صادقة من الكاش بعد انتهاء القائمة:
+                 الاكتمال يُعلن فقط إن وُجد كل مورد فعلًا. */
+              return refreshOfflineCounts().then(function () {
+                if (offlineState.complete) {
+                  saveDownloadQueue([]);
+                  saveDownloadState({ complete: true, paused: false });
+                  unregisterBackgroundSync();
+                }
+                try { lsSet("holyquran-offline-complete", offlineState.complete ? "1" : "0"); } catch (e) {}
+                refreshOfflineBox();
+                return offlineState.complete;
+              });
+            });
           });
-        }).then(function (bgStarted) {
-          if (bgStarted) return "background";
-          return runDownloadQueue(items, offlineState, 3, false, refreshOfflineBox);
-        }).then(function (bgOrQueue) {
-          if (bgOrQueue === "background") return null; /* يكمل نظاميًا */
-          return null;
-        }).then(function () {
-          /* Google Fonts woff2 files referenced by the cached CSS */
-          var cssItem = items.filter(function (it) {
-            return it.url.indexOf("fonts.googleapis.com") !== -1;
-          })[0];
-          if (!cssItem) return null;
-          return caches.open(cssItem.cache).then(function (c) { return c.match(cssItem.url); })
-            .then(function (hit) {
-            if (!hit) return null;
-            return hit.clone().text().then(function (css) {
-              var urls = [], m, re = /url\((https:[^)]+)\)/g;
-              while ((m = re.exec(css))) urls.push({ url: m[1], cache: OFFLINE_CACHES.fonts });
-              return runDownloadQueue(urls, { done: 0, total: urls.length, failed: 0, paused: false }, 3, false, null);
-            }).catch(function () { return null; });
-          }).catch(function () { return null; });
-        }).then(function () {
-          if (offlineState.background) return offlineState.complete;
-          offlineState.running = false; releaseWakeLock();
-          offlineState.complete = offlineState.failed === 0;
-          if (offlineState.complete) saveDownloadQueue([]);
-          try { lsSet("holyquran-offline-complete", offlineState.complete ? "1" : "0"); } catch (e) {}
-          refreshOfflineBox();
-          return offlineState.complete;
         }).catch(function () {
           offlineState.running = false; offlineState.background = false;
           offlineState.starting = false; offlineState.bgReg = null;
           releaseWakeLock(); refreshOfflineBox(); return false;
-        });
         });
       }
       function scheduleOfflineResources() {

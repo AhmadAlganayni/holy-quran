@@ -23,8 +23,21 @@
    legacy/BF copies converge to ONE copy (copy, verify survivor, delete
    extras — never shell assets), the sync queue dedupes canonically and
    defers while the app page is visible (the page queue owns the
-   download then, and manual pause/Data Saver are respected). */
-var CACHE = 'holy-quran-v69';
+   download then, and manual pause/Data Saver are respected).
+
+   v70 root fix (notification restart: "Download complete" then a new
+   0%): the page registered Background Fetch in 400-item batches, so
+   Chrome showed a complete notification per batch and the next batch
+   restarted at 0%; a start during result-storing also re-fetched the
+   just-finished batch. The page now registers ONE fetch for all
+   genuinely missing resources and joins any existing registration.
+   Here: no extra per-batch notification of our own (Chrome's single
+   completion is the only one), the saved sync queue is pruned to
+   genuinely-missing items after every fetch outcome (stale queues
+   never re-download or re-notify), a notification cancel is recorded
+   as a shared paused state the page respects on next open, and sync
+   processing filters to missing items before fetching anything. */
+var CACHE = 'holy-quran-v70';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
@@ -367,22 +380,91 @@ function storeBackgroundFetch(event) {
       }));
     });
 }
+
+/* حالة مشتركة مع الصفحة: إيقاف يدوي/اكتمال. إلغاء إشعار التنزيل
+   والتطبيق مغلق يُسجَّل هنا إيقافًا فلا يبدأ تنزيل جديد عند الفتح
+   التالي؛ والاكتمال يجعل أي إلغاء لاحق لتسجيل زائد بلا أثر. */
+function downloadStateUrlSW() {
+  return new URL('./download-state.json', self.location.href).href;
+}
+function readDownloadStateSW() {
+  return caches.open('holy-quran-meta').then(function (meta) {
+    return meta.match(downloadStateUrlSW());
+  }).then(function (hit) {
+    return hit ? hit.json().catch(function () { return {}; }) : {};
+  }).catch(function () { return {}; });
+}
+function saveDownloadStateSW(patch) {
+  return readDownloadStateSW().then(function (st) {
+    var next = { paused: !!st.paused, complete: !!st.complete };
+    if (patch && 'paused' in patch) next.paused = !!patch.paused;
+    if (patch && 'complete' in patch) next.complete = !!patch.complete;
+    return caches.open('holy-quran-meta').then(function (meta) {
+      return meta.put(downloadStateUrlSW(), new Response(JSON.stringify(next),
+        { headers: { 'Content-Type': 'application/json' } }));
+    });
+  }).catch(function () {});
+}
+function downloadQueueUrlSW() {
+  return new URL('./download-queue.json', self.location.href).href;
+}
+function writeDownloadQueueSW(queue) {
+  return caches.open('holy-quran-meta').then(function (meta) {
+    return meta.put(downloadQueueUrlSW(), new Response(JSON.stringify(queue),
+      { headers: { 'Content-Type': 'application/json' } }));
+  }).catch(function () {});
+}
+/* تقليم قائمة المزامنة لما ينقص فعلًا فقط: قائمة قديمة بعناصر نزلت
+   أصلًا كانت تُبقي المزامنة حية وتعيد فحص/جلب ما هو محفوظ. بعد أي
+   نتيجة تنزيل نظامي لا يبقى في القائمة إلا الناقص الحقيقي، وإن لم
+   ينقص شيء تُفرَّغ نهائيًا فلا نشاط ولا إشعار بعد الاكتمال. */
+function pruneDownloadQueue() {
+  return caches.open('holy-quran-meta').then(function (meta) {
+    return meta.match(downloadQueueUrlSW()).then(function (hit) {
+      if (!hit) return [];
+      return hit.json().catch(function () { return []; });
+    });
+  }).then(function (queue) {
+    if (!Array.isArray(queue) || !queue.length) return writeDownloadQueueSW([]);
+    return scanCacheCopies().then(function (copies) {
+      var seen = {}, remaining = [];
+      queue.forEach(function (item) {
+        if (!item || !item.url) return;
+        var k = normalizeCacheUrl(item.url);
+        if (seen[k] || copies[k]) return;
+        seen[k] = 1; remaining.push(item);
+      });
+      return writeDownloadQueueSW(remaining).then(function () { return remaining; });
+    });
+  }).catch(function () { return []; });
+}
 self.addEventListener('backgroundfetchsuccess', function (e) {
+  /* v70: لا إشعار إضافي منا لكل دفعة — إشعار كروم الواحد عند
+     اكتمال التسجيل الوحيد هو الوحيد. بعد الحفظ تُقلَّم القائمة
+     لما ينقص فعلًا (غالبًا لا شيء فتُفرَّغ نهائيًا). */
   e.waitUntil(storeBackgroundFetch(e).then(function () {
-    if (self.registration.showNotification) {
-      return self.registration.showNotification('القرآن الكريم', {
-        body: 'اكتمل تنزيل دفعة من موارد المصحف دون إنترنت.',
-        icon: './icon-192.png', tag: 'holyquran-resources'
-      }).catch(function () {});
-    }
+    return pruneDownloadQueue();
   }).catch(function () {}));
 });
 self.addEventListener('backgroundfetchfail', function (e) {
-  /* Keep whatever arrived; the page/periodic sync resumes the rest. */
-  e.waitUntil(storeBackgroundFetch(e).catch(function () {}));
+  /* Keep whatever arrived; queue pruned to genuinely missing only,
+     so page/periodic sync resumes exactly the rest, nothing cached. */
+  e.waitUntil(storeBackgroundFetch(e).then(function () {
+    return pruneDownloadQueue();
+  }).catch(function () {}));
 });
 self.addEventListener('backgroundfetchabort', function (e) {
-  e.waitUntil(storeBackgroundFetch(e).catch(function () {}));
+  /* إلغاء من الإشعار = إيقاف يدوي: يُحفظ ما وصل، تُفرَّغ القائمة،
+     ويُسجَّل الإيقاف مشتركًا فلا تستأنف المزامنة ولا الفتح التالي
+     من وراء المستخدم. الاستثناء: إلغاء تسجيل زائد بعد اكتمال
+     الموارد (حالة complete) فلا يصنع إيقافًا وهميًا. */
+  e.waitUntil(storeBackgroundFetch(e).then(function () {
+    return readDownloadStateSW();
+  }).then(function (st) {
+    if (st.complete) return writeDownloadQueueSW([]);
+    return saveDownloadStateSW({ paused: true, complete: false })
+      .then(function () { return writeDownloadQueueSW([]); });
+  }).catch(function () {}));
 });
 function normalizeCacheUrl(u) {
   try {
@@ -427,6 +509,12 @@ function processDownloadQueue(limit) {
   });
 }
 function processDownloadQueueInner(limit, queueUrl) {
+  return readDownloadStateSW().then(function (st) {
+    if (st.paused) return writeDownloadQueueSW([]).then(function () { return null; });
+    return processDownloadQueueInner2(limit, queueUrl);
+  });
+}
+function processDownloadQueueInner2(limit, queueUrl) {
   return caches.open('holy-quran-meta').then(function (meta) {
     return meta.match(queueUrl).then(function (hit) {
       if (!hit) return null;
@@ -440,9 +528,7 @@ function processDownloadQueueInner(limit, queueUrl) {
           if (seenQ[k]) return false;
           seenQ[k] = 1; return true;
         });
-        if (!queue.length) return null;
-        var batch = queue.slice(0, limit || 300);
-        var rest = queue.slice(batch.length);
+        if (!queue.length) return writeDownloadQueueSW([]).then(function () { return null; });
         /* v67: مسح كل الكاشات بروابط مطبّعة قبل أي جلب — عنصر محفوظ
            في كاش قديم أو بصيغة رابط مختلفة لا يُعاد تنزيله أبدًا،
            والقائمة القديمة (stale) لا تفرض إعادة ما نزل. */
@@ -456,6 +542,15 @@ function processDownloadQueueInner(limit, queueUrl) {
         }).then(function (lists) {
           var haveSet = {};
           lists.forEach(function (l) { l.forEach(function (k) { haveSet[k] = 1; }); });
+          /* v70: الناقص فعلًا أولًا — قائمة قديمة كل عناصرها محفوظة
+             تُفرَّغ فورًا بلا أي جلب، والدفعة من الناقص فقط. */
+          var missingQ = queue.filter(function (item) {
+            return !haveSet[normalizeCacheUrl(item.url)];
+          });
+          if (!missingQ.length)
+            return writeDownloadQueueSW([]).then(function () { return null; });
+          var batch = missingQ.slice(0, limit || 300);
+          var rest = missingQ.slice(batch.length);
           var idx = 0, failed = [];
           function worker() {
             if (idx >= batch.length) return Promise.resolve();
