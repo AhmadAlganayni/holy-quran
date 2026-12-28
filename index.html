@@ -371,12 +371,13 @@
       .mp-browse svg { width: 20px; height: 20px; flex: none; }
       /* صف أخير واحد شبكي: سابق/رئيسية/سورة/رقم الصفحة/اذهب/تالي —
          الأعمدة المسمّاة بحجم محتواها فلا يُقصّ أي اسم، والمدخل يتمدد */
-      .mushaf-panel .mp-compact { display: grid; grid-template-columns: 42px auto auto minmax(3.1rem, 1fr) auto 42px; align-items: center; gap: 0.3rem; margin-top: 0.35rem; padding-bottom: env(safe-area-inset-bottom, 0px); }
-      .mushaf-panel .mp-compact .pillbtn { min-height: 42px; padding: 0.2rem 0.55rem; font-size: 0.84rem; font-weight: 700; white-space: nowrap; }
-      .mushaf-panel .mp-compact .mp-chevbtn { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #f2c94c; }
+      .mushaf-panel .mp-compact { display: grid; grid-template-columns: 40px auto auto minmax(3.1rem, 1fr) auto 40px; align-items: center; gap: 0.25rem; margin-top: 0.35rem; padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .mushaf-panel .mp-compact .pillbtn { min-height: 42px; padding: 0.2rem 0.45rem; font-size: 0.84rem; font-weight: 700; white-space: nowrap; }
+      .mushaf-panel .mp-compact .mp-chevbtn { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #f2c94c; }
       .mushaf-panel .mp-compact .mp-chevbtn svg { width: 26px; height: 26px; display: block; margin: auto; }
       .mushaf-panel .mp-compact .page-jump { display: contents; }
-      .mushaf-panel .mp-compact .page-jump input { min-width: 0; width: 100%; min-height: 42px; text-align: center; padding: 0.2rem 0.3rem; font-size: 0.88rem; }
+      .mushaf-panel .mp-compact .page-jump input { min-width: 0; width: 100%; min-height: 42px; text-align: center; padding: 0.2rem 0.15rem; font-size: 0.88rem; }
+      .mushaf-panel .mp-compact .page-jump input::placeholder { font-size: 0.82rem; } /* v72: placeholder قصير «الصفحة» يظهر كاملًا بلا قصّ التاء */
       .mushaf-panel .pillbtn { background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.35); }
       .mushaf-panel .mp-num { color: #e8c766; }
       .mushaf-panel .page-jump input { background: #171713; color: #f3ead0; border: 1px solid rgba(212,175,90,.35); border-radius: 0.8rem; font: inherit; }
@@ -387,7 +388,7 @@
       body.mushaf-full .mushaf-line .ayah-end.hl-yellow, body.mushaf-full .mushaf-line .ayah-end.hl-green, body.mushaf-full .mushaf-line .ayah-end.hl-pink, body.mushaf-full .mushaf-line .ayah-end.hl-blue, body.mushaf-full .mushaf-line .ayah-end.selected { border-color: transparent; box-shadow: none; }
       body.mushaf-full .mushaf-line.basmala-line { color: var(--quran-color); }
       body.mushaf-full .mushaf-loading { color: #cfc6ab; }
-      @media (max-width: 380px) { .mc-pill { padding: 0.3rem 0.55rem; font-size: 0.85rem; } .mc-icon { width: 38px; } body.mushaf-full .mushaf-panel { left: 0.45rem; right: 0.45rem; padding-inline: 0.5rem; } .mp-share { padding: 0.2rem 0.5rem; font-size: 0.82rem; } .mp-surahpill, .mp-pagepill { font-size: 0.88rem; padding-inline: 0.5rem; } .mp-ctl { width: 38px; height: 38px; min-height: 38px; } .mp-play { width: 44px; height: 44px; min-height: 44px; } .mushaf-panel .mp-compact { grid-template-columns: 40px auto auto minmax(2.9rem, 1fr) auto 40px; gap: 0.25rem; } .mushaf-panel .mp-compact .pillbtn { font-size: 0.8rem; padding-inline: 0.45rem; } .mushaf-panel .mp-compact .mp-chevbtn { width: 40px; height: 40px; min-height: 40px; } }
+      @media (max-width: 380px) { .mc-pill { padding: 0.3rem 0.55rem; font-size: 0.85rem; } .mc-icon { width: 38px; } body.mushaf-full .mushaf-panel { left: 0.45rem; right: 0.45rem; padding-inline: 0.5rem; } .mp-share { padding: 0.2rem 0.5rem; font-size: 0.82rem; } .mp-surahpill, .mp-pagepill { font-size: 0.88rem; padding-inline: 0.5rem; } .mp-ctl { width: 38px; height: 38px; min-height: 38px; } .mp-play { width: 44px; height: 44px; min-height: 44px; } .mushaf-panel .mp-compact { grid-template-columns: 38px auto auto minmax(2.9rem, 1fr) auto 38px; gap: 0.2rem; } .mushaf-panel .mp-compact .pillbtn { font-size: 0.8rem; padding-inline: 0.35rem; } .mushaf-panel .mp-compact .mp-chevbtn { width: 38px; height: 38px; min-height: 38px; } /* v72: توسيع مدخل الصفحة عند 360 فلا يُقصّ الـplaceholder ولا أي زر */ }
       .mushaf-line.centered { text-align: center; text-align-last: center; }
       .mushaf-line.centered-short { text-align: center; text-align-last: center; } /* سطر قصير: يُوسَّط بفراغات طبيعية بدل مدّه للطرفين */
       .mushaf-line.surah-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: calc(3.8rem + 2px); box-sizing: border-box; width: 100%; text-align: center; color: #ffffff; font-weight: 700; font-family: "Amiri Quran", serif; font-size: 1.55rem; line-height: 2; border: 1px solid #c9a227; outline: 1px solid rgba(201, 162, 39, 0.65); outline-offset: 3px; border-radius: 0.3rem; padding: 0.35rem 0.9rem; margin: 0.2rem 0; } /* شريط أسود مذهّب بعرض الصفحة، زخرفة عربية في الطرفين، وحجم ثابت (1.55rem) في كل السور — نفس مقاسات الشريط السابق حتى لا يتغير تخطيط الصفحة الثابت */
@@ -1191,7 +1192,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           pagesTitle: "الصفحات",
           pagesSub: "اختر جزءًا من الأجزاء الثلاثين، أو اكتب رقم صفحة من المصحف المدني.",
           gotoPage: "الانتقال إلى صفحة",
-          pageJumpPh: "رقم الصفحة",
+          pageJumpPh: "الصفحة",
           goBtn: "اذهب",
           invalidPage: "اكتب رقم صفحة صحيحًا بين ١ و٦٠٤.",
           juzStartsAt: "يبدأ في صفحة",
@@ -1372,7 +1373,7 @@ body.mushaf-full .mushaf-fab { display: none; }
           pagesTitle: "Pages",
           pagesSub: "Choose one of the thirty juz' parts, or enter a page number from the Madani Mushaf.",
           gotoPage: "Go to page",
-          pageJumpPh: "Page number",
+          pageJumpPh: "Page",
           goBtn: "Go",
           invalidPage: "Enter a valid page number between 1 and 604.",
           juzStartsAt: "Starts on page",

@@ -42,8 +42,12 @@
    listen/surah labels, no clipped buttons at phone width), the page
    reserves the card height while widgets are shown so the last line
    is never covered, and a share button (page deep link, ayah text
-   from the long-press menu) was added. Shell-only change. */
-var CACHE = 'holy-quran-v71';
+   from the long-press menu) was added. Shell-only change.
+
+   v72: page-jump placeholder shortened («الصفحة»/"Page") so it fits
+   the narrow bottom-card field fully at 360px (was clipped «رقم الصفح»).
+   Shell-only change. */
+var CACHE = 'holy-quran-v72';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
