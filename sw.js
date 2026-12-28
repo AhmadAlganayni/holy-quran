@@ -36,8 +36,14 @@
    genuinely-missing items after every fetch outcome (stale queues
    never re-download or re-notify), a notification cancel is recorded
    as a shared paused state the page respects on next open, and sync
-   processing filters to missing items before fetching anything. */
-var CACHE = 'holy-quran-v70';
+   processing filters to missing items before fetching anything.
+
+   v71: Mushaf bottom widget card compacted to 3 rows (no duplicated
+   listen/surah labels, no clipped buttons at phone width), the page
+   reserves the card height while widgets are shown so the last line
+   is never covered, and a share button (page deep link, ayah text
+   from the long-press menu) was added. Shell-only change. */
+var CACHE = 'holy-quran-v71';
 var FONT_CACHE = 'holy-quran-fonts';
 var DATA_CACHE = 'holy-quran-data';
 var AUDIO_CACHE = 'holy-quran-audio';
